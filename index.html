@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#121212">
-<title>Prompt Mixer v4</title>
+<title>Prompt Mixer v4.2</title>
 <style>
   :root {
     --bg: #121212;
@@ -230,11 +230,13 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--accent);">v4</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--accent);">v4.2</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
 </header>
+<div id="jsErrorBanner" style="display:none; background:#7f1d1d; color:#fecaca; padding:10px 14px; font-size:12px; border-bottom:1px solid #ef4444; word-break:break-all;"></div>
+
 
 <div class="tabs">
   <button class="tab-btn active" onclick="switchTab('mix', this)">⚡ 合体・コピー</button>
@@ -546,6 +548,18 @@
 <div id="toast" class="toast">コピーしました！</div>
 
 <script>
+function showFatalError(msg) {
+  try {
+    const el = document.getElementById('jsErrorBanner');
+    if (el) {
+      el.style.display = 'block';
+      el.textContent = '⚠️ エラー検出: ' + msg;
+    }
+  } catch (e) {}
+}
+window.addEventListener('error', function(ev) {
+  showFatalError((ev.message || 'Unknown error') + (ev.lineno ? ' (line ' + ev.lineno + ')' : ''));
+});
 const STORAGE_KEY = 'prompt_mixer_data_v2';
 const MAX_RECENT = 6;
 
@@ -557,18 +571,23 @@ const HAIR_STYLES = [
   { val: 'random_all', label: '🎲 ランダム（定番スタイルから自動）', short: '髪ランダム', prompt: 'Randomly choose ONE flattering hairstyle arrangement (soft natural straight, gentle loose waves, chic half-up twist, tidy low ponytail, cute high ponytail, relaxed low bun/chignon with wispy strands, claw-clip updo, or sleek hair tucked behind one ear).' },
   { val: 'keep_orig', label: '元の髪型キープ（ダウン）', short: '元の髪', prompt: 'Strictly keep her exact original hairstyle and hair length from image_0.png completely down and natural.' },
   { val: 'ear_tuck', label: '元の髪型＋片耳掛け', short: '片耳掛け', prompt: 'Keep her exact original hairstyle and length from image_0.png down, casually tucking one side neatly behind her ear to reveal her jawline and ear.' },
-  { val: 'straight_sleek', label: 'さらさらストレート（シースルー前髪）', short: 'ストレート', prompt: 'Sleek, glossy natural straight hair with airy wispy see-through bangs and delicate face-framing side strands.' },
-  { val: 'loose_waves', label: 'ゆるふわ巻き髪（ソフトウェーブ）', short: 'ゆる巻き', prompt: 'Soft, airy, romantic loose waves with gentle movement and delicate face-framing tendrils.' },
-  { val: 'yoshinmori', label: '韓国風ヨシンモリ（大きめくびれ巻き）', short: 'ヨシンモリ', prompt: 'Glamorous, voluminous Korean-style loose waves (yoshinmori / big S-curls) with elegant swept side-bangs.' },
-  { val: 'half_up', label: 'ハーフアップ（上品・可愛め）', short: 'ハーフアップ', prompt: 'A chic, feminine half-up half-down hairstyle with soft loose waves flowing below and wispy face-framing strands.' },
-  { val: 'low_ponytail', label: '低めポニーテール（大人・知的）', short: '低ポニテ', prompt: 'A neat, effortlessly chic low ponytail tied softly at the nape with loose wispy face-framing tendrils.' },
-  { val: 'high_ponytail', label: '高めポニーテール（元気・爽やか）', short: '高ポニテ', prompt: 'A lively, cute high ponytail with soft bounce, airy bangs, and delicate face-framing strands.' },
-  { val: 'low_bun', label: 'ゆるお団子 / 低めシニヨン', short: '低お団子', prompt: 'An effortlessly neat, relaxed low chignon/bun tied softly at the back with delicate loose face-framing tendrils.' },
-  { val: 'claw_clip', label: 'ヘアクリップまとめ髪（フレンチツイスト）', short: 'クリップまとめ', prompt: 'A chic, relaxed French-twist updo gathered casually with a stylish minimalist claw clip and soft wispy strands framing her face.' },
-  { val: 'high_bun', label: '高めお団子（リラックス）', short: '高お団子', prompt: 'A cute, slightly messy relaxed high bun with soft loose strands framing her face and neck.' },
-  { val: 'low_twintails', label: '低めツインテール / ハーフツイン', short: '低ツイン', prompt: 'Playful, tasteful low twin-tails (or cute half twin-tails) with soft waves and wispy bangs.' },
-  { val: 'side_braid', label: 'ゆる三つ編み / サイド編み下ろし', short: '三つ編み', prompt: 'A gentle, romantic loose side braid draped softly over one shoulder with wispy face-framing strands.' },
-  { val: 'hime_straight', label: '姫カット風・顔周りレイヤー', short: '姫カット', prompt: 'Sleek glossy straight hair featuring delicate Japanese face-framing hime-cut cheek-length side strands and airy bangs.' }
+  { val: 'short_bob', label: '【ボブ】ショートボブ', short: 'ショートボブ', prompt: 'A chic, soft chin-length Japanese short bob with airy wispy bangs and gentle rounded volume framing her face.' },
+  { val: 'onecurl_bob', label: '【ボブ】ワンカールボブ（内巻き）', short: 'ワンカールボブ', prompt: 'A neat, cute jaw-to-shoulder-length one-curl bob with soft inward-curled ends and light see-through bangs.' },
+  { val: 'outflip_bob', label: '【ボブ】外ハネボブ（軽やか）', short: '外ハネボブ', prompt: 'A trendy, effortless shoulder-grazing out-flip bob with stylish lightly flipped-out ends and soft face-framing strands.' },
+  { val: 'layer_medium', label: '【ミディアム】レイヤーミディアム', short: 'レイヤーミディ', prompt: 'A natural, airy layered medium-length hairstyle falling just past the shoulders with light face-framing layers and wispy bangs.' },
+  { val: 'kubire_medium', label: '【ミディアム】くびれミディアム', short: 'くびれミディ', prompt: 'A flattering Japanese "kubire" hourglass-silhouette medium hairstyle with soft face-framing volume, tucked-in neck curve, and lightly flipped-out ends.' },
+  { val: 'nuance_medium', label: '【ミディアム】ニュアンスウェーブ', short: 'ニュアンスミディ', prompt: 'A soft, effortless shoulder-to-chest-length medium hairstyle with gentle natural nuance waves and airy bangs.' },
+  { val: 'straight_sleek', label: '【ロング】さらさらストレート（シースルー前髪）', short: 'ストレート', prompt: 'Sleek, glossy natural straight hair with airy wispy see-through bangs and delicate face-framing side strands.' },
+  { val: 'loose_waves', label: '【ロング】ゆるふわ巻き髪（ソフトウェーブ）', short: 'ゆる巻き', prompt: 'Soft, airy, romantic loose waves with gentle movement and delicate face-framing tendrils.' },
+  { val: 'yoshinmori', label: '【ロング】韓国風ヨシンモリ（大きめくびれ巻き）', short: 'ヨシンモリ', prompt: 'Glamorous, voluminous Korean-style loose waves (yoshinmori / big S-curls) with elegant swept side-bangs.' },
+  { val: 'hime_straight', label: '【ロング】姫カット風・顔周りレイヤー', short: '姫カット', prompt: 'Sleek glossy straight hair featuring delicate Japanese face-framing hime-cut cheek-length side strands and airy bangs.' },
+  { val: 'half_up', label: '【アレンジ】ハーフアップ（上品・可愛め）', short: 'ハーフアップ', prompt: 'A chic, feminine half-up half-down hairstyle with soft loose waves flowing below and wispy face-framing strands.' },
+  { val: 'low_ponytail', label: '【アレンジ】低めポニーテール（大人・知的）', short: '低ポニテ', prompt: 'A neat, effortlessly chic low ponytail tied softly at the nape with loose wispy face-framing tendrils.' },
+  { val: 'high_ponytail', label: '【アレンジ】高めポニーテール（元気・爽やか）', short: '高ポニテ', prompt: 'A lively, cute high ponytail with soft bounce, airy bangs, and delicate face-framing strands.' },
+  { val: 'low_bun', label: '【アレンジ】ゆるお団子 / 低めシニヨン', short: '低お団子', prompt: 'An effortlessly neat, relaxed low chignon/bun tied softly at the back with delicate loose face-framing tendrils.' },
+  { val: 'claw_clip', label: '【アレンジ】ヘアクリップまとめ髪（フレンチツイスト）', short: 'クリップまとめ', prompt: 'A chic, relaxed French-twist updo gathered casually with a stylish minimalist claw clip and soft wispy strands framing her face.' },
+  { val: 'low_twintails', label: '【アレンジ】低めツインテール / ハーフツイン', short: '低ツイン', prompt: 'Playful, tasteful low twin-tails (or cute half twin-tails) with soft waves and wispy bangs.' },
+  { val: 'side_braid', label: '【アレンジ】ゆる三つ編み / サイド編み下ろし', short: '三つ編み', prompt: 'A gentle, romantic loose side braid draped softly over one shoulder with wispy face-framing strands.' }
 ];
 
 const HAIR_COLORS = [
@@ -728,10 +747,18 @@ function normalizeData(obj) {
   if (!Array.isArray(baseObj.presets)) baseObj.presets = [];
   if (!Array.isArray(baseObj.recentBaseIds)) baseObj.recentBaseIds = [];
   ['bases', 'customs'].forEach(k => {
-    baseObj[k].forEach(item => {
-      if (typeof item.fav !== 'boolean') item.fav = false;
-    });
+    baseObj[k] = baseObj[k]
+      .filter(item => item && typeof item === 'object' && typeof item.title === 'string' && typeof item.body === 'string')
+      .map((item, idx) => ({
+        id: (typeof item.id === 'string' && item.id) ? item.id : ('id_' + k + '_' + idx),
+        title: item.title,
+        body: item.body,
+        fav: !!item.fav
+      }));
   });
+  if (baseObj.bases.length === 0) {
+    baseObj.bases = JSON.parse(JSON.stringify(DEFAULT_DATA.bases)).map(x => ({ ...x, fav: !!x.fav }));
+  }
   return baseObj;
 }
 
@@ -1669,11 +1696,15 @@ function resetDefault() {
 }
 
 // 初期化
-initStaticOptions();
-setupChips('wetHairGroup', v => wetHair = v);
-setupChips('dewySkinGroup', v => dewySkin = v);
-setupChips('glassesModeGroup', v => glassesMode = v);
-populateSelects();
+try {
+  initStaticOptions();
+  setupChips('wetHairGroup', v => wetHair = v);
+  setupChips('dewySkinGroup', v => dewySkin = v);
+  setupChips('glassesModeGroup', v => glassesMode = v);
+  populateSelects();
+} catch (err) {
+  showFatalError(err && err.message ? err.message : String(err));
+}
 </script>
 </body>
 </html>
