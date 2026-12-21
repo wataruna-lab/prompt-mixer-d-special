@@ -1265,8 +1265,7 @@ function buildAppearanceBlock() {
   if (lines.length === 0) return '';
   return `【CUSTOM APPEARANCE & STYLING OVERRIDE (Preserve Core Facial Identity):
 Strictly keep the exact facial bone structure, eye shape, nose, lips, and unmistakable likeness of image_0.png completely unchanged, while applying the following custom styling:
-${lines.join('
-')}
+${lines.join('\n')}
 Always look unmistakably like the exact same woman from image_0.png.】`;
 }
 
@@ -1301,8 +1300,7 @@ function buildDirectionBlock() {
   if (lines.length === 0) return '';
   return `【CRITICAL DIRECTION OVERRIDE (Time / Expression / Pose / Gesture / Camera):
 Override any conflicting time-of-day, expression, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these exact directions:
-${lines.join('
-')}】`;
+${lines.join('\n')}】`;
 }
 
 function buildMergedPrompt() {
@@ -1314,51 +1312,33 @@ function buildMergedPrompt() {
 Completely IGNORE and OVERRIDE the 【Outfit】 instructions above. Instead, strictly copy and preserve the EXACT same outfit, colors, fabric textures, silhouette, and accessories worn by the subject in the IMMEDIATELY PRECEDING generated image in this chat. Keep her clothing consistent with the immediately preceding image, while STILL strictly referencing her facial identity from the VERY FIRST IMAGE (image_0.png) only.】` : '';
 
   const appearanceBlock = buildAppearanceBlock();
-  const prePoseBlocks = [outfitBlock, appearanceBlock].filter(Boolean).join('
-
-');
+  const prePoseBlocks = [outfitBlock, appearanceBlock].filter(Boolean).join('\n\n');
 
   if (prePoseBlocks) {
     const poseIdx = text.indexOf('【Pose');
     if (poseIdx !== -1) {
-      text = text.slice(0, poseIdx).trimEnd() + '
-
-' + prePoseBlocks + '
-
-' + text.slice(poseIdx);
+      text = text.slice(0, poseIdx).trimEnd() + '\n\n' + prePoseBlocks + '\n\n' + text.slice(poseIdx);
     } else {
-      text += '
-
-' + prePoseBlocks;
+      text += '\n\n' + prePoseBlocks;
     }
   }
 
   const dirBlock = buildDirectionBlock();
   const customObj = data.customs.find(x => x.id === document.getElementById('selCustom').value);
   const customBlock = customObj ? customObj.body.trim() : '';
-  const postPoseBlocks = [dirBlock, customBlock].filter(Boolean).join('
-
-');
+  const postPoseBlocks = [dirBlock, customBlock].filter(Boolean).join('\n\n');
 
   if (postPoseBlocks) {
     const compIdx = text.indexOf('Completely preserve');
     if (compIdx !== -1) {
-      text = text.slice(0, compIdx).trimEnd() + '
-
-' + postPoseBlocks + '
-
-' + text.slice(compIdx);
+      text = text.slice(0, compIdx).trimEnd() + '\n\n' + postPoseBlocks + '\n\n' + text.slice(compIdx);
     } else {
-      text += '
-
-' + postPoseBlocks;
+      text += '\n\n' + postPoseBlocks;
     }
   }
 
   const extra = document.getElementById('extraNote').value.trim();
-  if (extra) text += '
-
-' + extra;
+  if (extra) text += '\n\n' + extra;
 
   return text;
 }
