@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#121212">
-<title>Prompt Mixer v3</title>
+<title>Prompt Mixer v4</title>
 <style>
   :root {
     --bg: #121212;
@@ -16,6 +16,7 @@
     --accent: #4f9cff;
     --accent-hover: #3b82f6;
     --star: #f59e0b;
+    --preset: #a855f7;
     --danger: #ef4444;
     --success: #22c55e;
   }
@@ -133,7 +134,27 @@
     cursor: pointer; user-select: none; transition: 0.12s;
   }
   .q-chip.fav-chip { border-color: rgba(245, 158, 11, 0.5); }
+  .q-chip.preset-chip {
+    border-color: rgba(168, 85, 247, 0.6);
+    background: rgba(168, 85, 247, 0.14);
+    color: #e9d5ff;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .q-chip.preset-chip:active { background: var(--preset); color: #fff; }
+  .preset-del {
+    font-size: 11px; opacity: 0.7; padding: 0 2px; cursor: pointer;
+  }
   .q-chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .preset-save-row {
+    display: flex; gap: 8px; align-items: stretch; margin-top: 6px;
+  }
+  .preset-save-row input { flex: 1; min-width: 0; font-size: 13px; padding: 9px 10px; }
+  .btn-preset-save {
+    width: auto; flex-shrink: 0; padding: 9px 13px; border: none; border-radius: 8px;
+    background: var(--preset); color: #fff; font-size: 12px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-preset-save:active { opacity: 0.85; }
   .toggle-bar {
     display: flex; justify-content: space-between; align-items: center;
     background: var(--input); border: 1px solid var(--border);
@@ -209,7 +230,7 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--accent);">v3</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--accent);">v4</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -224,6 +245,24 @@
 <div class="container">
   <!-- ==================== 合体・コピー画面 ==================== -->
   <div id="tab-mix" class="section active">
+
+    <!-- 0. マイプリセット -->
+    <div class="card">
+      <div class="label-row">
+        <label>💜 マイプリセット（1タップ呼び出し）</label>
+        <span style="font-size:11px; color:var(--muted);" id="presetCountLabel">0件</span>
+      </div>
+      <div id="presetChips" class="quick-chips" style="margin-bottom:8px;">
+        <span style="font-size:12px; color:var(--muted);">まだ保存がありません。下の欄から今の設定を保存できます。</span>
+      </div>
+      <div class="preset-save-row">
+        <input type="text" id="presetNameInput" placeholder="プリセット名（選んだ内容が自動入力されます）" oninput="presetNameManual=true">
+        <button class="btn-preset-save" onclick="saveCurrentPreset()">＋ 保存</button>
+      </div>
+      <div style="font-size:11px; color:var(--muted); margin-top:5px;">
+        ※タップで設定を一気に反映（右の × で削除）。手入力しない限り、選んだオプション名が自動で名前に入ります。
+      </div>
+    </div>
 
     <!-- 1. ベースシーン＆衣装引き継ぎ -->
     <div class="card">
@@ -240,7 +279,7 @@
         <div id="recentQuickChips" class="quick-chips"></div>
       </div>
 
-      <label>1. ベースシーン（全<span id="baseCountLabel">0</span>種 / 背景・雰囲気はベース任せ）</label>
+      <label>1. ベースシーン（全<span id="baseCountLabel">0</span>種 / 背景・衣装はベース任せ）</label>
       <input type="text" id="baseFilter" placeholder="🔍 シーン名で絞り込み（例: カフェ、ホテル、ギャル）" oninput="filterBaseSelect()" style="margin-bottom:8px; padding:9px 12px; font-size:14px;">
       <div class="select-with-fav">
         <select id="selBase" onchange="onBaseChange()"></select>
@@ -251,7 +290,7 @@
         <div id="outfitKeepToggle" class="toggle-bar" onclick="toggleOutfitKeep()">
           <div>
             <div style="font-size:13px; font-weight:700;">👗 前回の衣装を引き継ぐ（強制上書き）</div>
-            <div style="font-size:11px; color:var(--muted);">直前の生成画像の服を100%維持（顔はimage_0固定）</div>
+            <div style="font-size:11px; color:var(--muted);">直前の生成画像の服を100%維持（通常はランダム）</div>
           </div>
           <span id="outfitKeepPill" class="toggle-pill">OFF</span>
         </div>
@@ -335,21 +374,37 @@
       </div>
     </details>
 
-    <!-- 4. 表情・ポーズ・アングル・画角 -->
+    <!-- 4. 表情・時間帯・ポーズ・仕草・アングル・画角 -->
     <details class="acc-card">
       <summary>
-        <span>😊 表情・ポーズ・アングル指定</span>
+        <span>🎬 表情・時間帯・ポーズ・仕草・アングル</span>
         <span class="acc-summary-right">
           <span id="badgeDir" class="acc-badge">ベース任せ</span>
           <span class="acc-arrow">▼</span>
         </span>
       </summary>
       <div class="acc-body">
-        <label>😊 表情オーバーライド（ベースの笑顔を上書き）</label>
-        <select id="optExpr" onchange="updatePreview()"></select>
+        <div class="grid-2">
+          <div>
+            <label>😊 表情オーバーライド</label>
+            <select id="optExpr" onchange="updatePreview()"></select>
+          </div>
+          <div>
+            <label>🌅 時間帯・光（任意）</label>
+            <select id="optTime" onchange="updatePreview()"></select>
+          </div>
+        </div>
 
-        <label class="mt-12">🧍 ポーズ・姿勢指定（ベースのランダムを上書き）</label>
-        <select id="optPose" onchange="updatePreview()"></select>
+        <div class="grid-2 mt-12">
+          <div>
+            <label>🧍 ポーズ・姿勢指定</label>
+            <select id="optPose" onchange="updatePreview()"></select>
+          </div>
+          <div>
+            <label>✋ 仕草・手元（ランダム推奨）</label>
+            <select id="optGesture" onchange="updatePreview()"></select>
+          </div>
+        </div>
 
         <div class="grid-2 mt-12">
           <div>
@@ -444,7 +499,7 @@
     <div class="card">
       <p class="card-title">💾 バックアップ保存（JSON）</p>
       <p class="desc">
-        編集・追加したベース、カスタムモジュール、お気に入り（★）、並び順、履歴をJSONで保存します。
+        編集・追加したベース、カスタムモジュール、マイプリセット（<span id="statPresets">0</span>件）、お気に入り（★）、並び順、履歴をJSONで保存します。
       </p>
       <div class="btn-row">
         <button class="btn btn-primary" onclick="downloadBackupJSON()">💾 JSONファイルで保存</button>
@@ -467,7 +522,7 @@
 
     <div class="card">
       <p class="card-title">📝 テキスト貼り付けで一括追加・復元</p>
-      <textarea id="importArea" placeholder='{"bases":[...], "customs":[...]}'></textarea>
+      <textarea id="importArea" placeholder='{"bases":[...], "customs":[...], "presets":[...]}'></textarea>
       <div class="btn-row">
         <button class="btn btn-primary" onclick="mergeFromTextarea()">➕ 一括追加（マージ）</button>
         <button class="btn btn-sub" onclick="replaceFromTextarea()">📥 全上書き復元</button>
@@ -498,135 +553,158 @@ const DEFAULT_DATA = {"bases": [{"id": "b_cafe5", "title": "カフェv5", "body"
 
 // ==================== 独立オプション定義 ====================
 const HAIR_STYLES = [
-  { val: '', label: 'なし（元の髪 / ベース任せ）', prompt: '' },
-  { val: 'random_all', label: '🎲 ランダム（定番スタイルから自動）', prompt: 'Randomly choose ONE flattering hairstyle arrangement (soft natural straight, gentle loose waves, chic half-up twist, tidy low ponytail, cute high ponytail, relaxed low bun/chignon with wispy strands, claw-clip updo, or sleek hair tucked behind one ear).' },
-  { val: 'keep_orig', label: '元の髪型キープ（ダウン）', prompt: 'Strictly keep her exact original hairstyle and hair length from image_0.png completely down and natural.' },
-  { val: 'ear_tuck', label: '元の髪型＋片耳掛け', prompt: 'Keep her exact original hairstyle and length from image_0.png down, casually tucking one side neatly behind her ear to reveal her jawline and ear.' },
-  { val: 'straight_sleek', label: 'さらさらストレート（シースルー前髪）', prompt: 'Sleek, glossy natural straight hair with airy wispy see-through bangs and delicate face-framing side strands.' },
-  { val: 'loose_waves', label: 'ゆるふわ巻き髪（ソフトウェーブ）', prompt: 'Soft, airy, romantic loose waves with gentle movement and delicate face-framing tendrils.' },
-  { val: 'yoshinmori', label: '韓国風ヨシンモリ（大きめくびれ巻き）', prompt: 'Glamorous, voluminous Korean-style loose waves (yoshinmori / big S-curls) with elegant swept side-bangs.' },
-  { val: 'half_up', label: 'ハーフアップ（上品・可愛め）', prompt: 'A chic, feminine half-up half-down hairstyle with soft loose waves flowing below and wispy face-framing strands.' },
-  { val: 'low_ponytail', label: '低めポニーテール（大人・知的）', prompt: 'A neat, effortlessly chic low ponytail tied softly at the nape with loose wispy face-framing tendrils.' },
-  { val: 'high_ponytail', label: '高めポニーテール（元気・爽やか）', prompt: 'A lively, cute high ponytail with soft bounce, airy bangs, and delicate face-framing strands.' },
-  { val: 'low_bun', label: 'ゆるお団子 / 低めシニヨン', prompt: 'An effortlessly neat, relaxed low chignon/bun tied softly at the back with delicate loose face-framing tendrils.' },
-  { val: 'claw_clip', label: 'ヘアクリップまとめ髪（フレンチツイスト）', prompt: 'A chic, relaxed French-twist updo gathered casually with a stylish minimalist claw clip and soft wispy strands framing her face.' },
-  { val: 'high_bun', label: '高めお団子（リラックス）', prompt: 'A cute, slightly messy relaxed high bun with soft loose strands framing her face and neck.' },
-  { val: 'low_twintails', label: '低めツインテール / ハーフツイン', prompt: 'Playful, tasteful low twin-tails (or cute half twin-tails) with soft waves and wispy bangs.' },
-  { val: 'side_braid', label: 'ゆる三つ編み / サイド編み下ろし', prompt: 'A gentle, romantic loose side braid draped softly over one shoulder with wispy face-framing strands.' },
-  { val: 'hime_straight', label: '姫カット風・顔周りレイヤー', prompt: 'Sleek glossy straight hair featuring delicate Japanese face-framing hime-cut cheek-length side strands and airy bangs.' }
+  { val: '', label: 'なし（元の髪 / ベース任せ）', short: '', prompt: '' },
+  { val: 'random_all', label: '🎲 ランダム（定番スタイルから自動）', short: '髪ランダム', prompt: 'Randomly choose ONE flattering hairstyle arrangement (soft natural straight, gentle loose waves, chic half-up twist, tidy low ponytail, cute high ponytail, relaxed low bun/chignon with wispy strands, claw-clip updo, or sleek hair tucked behind one ear).' },
+  { val: 'keep_orig', label: '元の髪型キープ（ダウン）', short: '元の髪', prompt: 'Strictly keep her exact original hairstyle and hair length from image_0.png completely down and natural.' },
+  { val: 'ear_tuck', label: '元の髪型＋片耳掛け', short: '片耳掛け', prompt: 'Keep her exact original hairstyle and length from image_0.png down, casually tucking one side neatly behind her ear to reveal her jawline and ear.' },
+  { val: 'straight_sleek', label: 'さらさらストレート（シースルー前髪）', short: 'ストレート', prompt: 'Sleek, glossy natural straight hair with airy wispy see-through bangs and delicate face-framing side strands.' },
+  { val: 'loose_waves', label: 'ゆるふわ巻き髪（ソフトウェーブ）', short: 'ゆる巻き', prompt: 'Soft, airy, romantic loose waves with gentle movement and delicate face-framing tendrils.' },
+  { val: 'yoshinmori', label: '韓国風ヨシンモリ（大きめくびれ巻き）', short: 'ヨシンモリ', prompt: 'Glamorous, voluminous Korean-style loose waves (yoshinmori / big S-curls) with elegant swept side-bangs.' },
+  { val: 'half_up', label: 'ハーフアップ（上品・可愛め）', short: 'ハーフアップ', prompt: 'A chic, feminine half-up half-down hairstyle with soft loose waves flowing below and wispy face-framing strands.' },
+  { val: 'low_ponytail', label: '低めポニーテール（大人・知的）', short: '低ポニテ', prompt: 'A neat, effortlessly chic low ponytail tied softly at the nape with loose wispy face-framing tendrils.' },
+  { val: 'high_ponytail', label: '高めポニーテール（元気・爽やか）', short: '高ポニテ', prompt: 'A lively, cute high ponytail with soft bounce, airy bangs, and delicate face-framing strands.' },
+  { val: 'low_bun', label: 'ゆるお団子 / 低めシニヨン', short: '低お団子', prompt: 'An effortlessly neat, relaxed low chignon/bun tied softly at the back with delicate loose face-framing tendrils.' },
+  { val: 'claw_clip', label: 'ヘアクリップまとめ髪（フレンチツイスト）', short: 'クリップまとめ', prompt: 'A chic, relaxed French-twist updo gathered casually with a stylish minimalist claw clip and soft wispy strands framing her face.' },
+  { val: 'high_bun', label: '高めお団子（リラックス）', short: '高お団子', prompt: 'A cute, slightly messy relaxed high bun with soft loose strands framing her face and neck.' },
+  { val: 'low_twintails', label: '低めツインテール / ハーフツイン', short: '低ツイン', prompt: 'Playful, tasteful low twin-tails (or cute half twin-tails) with soft waves and wispy bangs.' },
+  { val: 'side_braid', label: 'ゆる三つ編み / サイド編み下ろし', short: '三つ編み', prompt: 'A gentle, romantic loose side braid draped softly over one shoulder with wispy face-framing strands.' },
+  { val: 'hime_straight', label: '姫カット風・顔周りレイヤー', short: '姫カット', prompt: 'Sleek glossy straight hair featuring delicate Japanese face-framing hime-cut cheek-length side strands and airy bangs.' }
 ];
 
 const HAIR_COLORS = [
-  { val: '', label: 'そのまま（元画像キープ）', prompt: '' },
-  { val: 'jet_black', label: 'ツヤ黒髪（ナチュラルブラック）', prompt: 'glossy natural jet-black hair color' },
-  { val: 'dark_brown', label: 'ダークブラウン（暗め茶髪）', prompt: 'refined glossy dark-brown / espresso-brown hair color' },
-  { val: 'chestnut_brown', label: 'ナチュラルブラウン（栗色）', prompt: 'warm natural chestnut-brown hair color' },
-  { val: 'ash_brown', label: 'アッシュブラウン（透明感くすみ）', prompt: 'sheer translucent cool ash-brown hair color' },
-  { val: 'milktea_beige', label: 'ミルクティーベージュ', prompt: 'soft luminous milk-tea beige hair color' },
-  { val: 'honey_blonde', label: 'ブロンド / ハニーブロンド', prompt: 'silky, luminous honey-blonde / soft platinum-blonde hair color' },
-  { val: 'ash_gray', label: 'シルバーアッシュ / グレージュ', prompt: 'chic translucent ash-gray / greige hair color' },
-  { val: 'pink_brown', label: 'ピンクブラウン / ローズ茶', prompt: 'subtle feminine dusty pink-brown / rose-brown hair color' },
-  { val: 'burgundy_red', label: 'ワインレッド / ボルドー', prompt: 'deep glossy burgundy / wine-red hair color' },
-  { val: 'navy_blue', label: 'ブルーブラック（青み黒）', prompt: 'sleek deep navy-blue-black hair color with cool sheen' }
+  { val: '', label: 'そのまま（元画像キープ）', short: '', prompt: '' },
+  { val: 'jet_black', label: 'ツヤ黒髪（ナチュラルブラック）', short: '黒髪', prompt: 'glossy natural jet-black hair color' },
+  { val: 'dark_brown', label: 'ダークブラウン（暗め茶髪）', short: 'ダーク茶', prompt: 'refined glossy dark-brown / espresso-brown hair color' },
+  { val: 'chestnut_brown', label: 'ナチュラルブラウン（栗色）', short: '茶髪', prompt: 'warm natural chestnut-brown hair color' },
+  { val: 'ash_brown', label: 'アッシュブラウン（透明感くすみ）', short: 'アッシュ茶', prompt: 'sheer translucent cool ash-brown hair color' },
+  { val: 'milktea_beige', label: 'ミルクティーベージュ', short: 'ミルクティー', prompt: 'soft luminous milk-tea beige hair color' },
+  { val: 'honey_blonde', label: 'ブロンド / ハニーブロンド', short: 'ブロンド', prompt: 'silky, luminous honey-blonde / soft platinum-blonde hair color' },
+  { val: 'ash_gray', label: 'シルバーアッシュ / グレージュ', short: 'グレージュ', prompt: 'chic translucent ash-gray / greige hair color' },
+  { val: 'pink_brown', label: 'ピンクブラウン / ローズ茶', short: 'ピンク茶', prompt: 'subtle feminine dusty pink-brown / rose-brown hair color' },
+  { val: 'burgundy_red', label: 'ワインレッド / ボルドー', short: 'ボルドー', prompt: 'deep glossy burgundy / wine-red hair color' },
+  { val: 'navy_blue', label: 'ブルーブラック（青み黒）', short: '青黒', prompt: 'sleek deep navy-blue-black hair color with cool sheen' }
 ];
 
 const INNER_COLORS = [
-  { val: '', label: 'なし', prompt: '' },
-  { val: 'pink', label: 'インナー：ピンク', prompt: 'with tasteful peek-a-boo pastel rose-pink inner-layer highlights subtly visible near her ears and lower under-layers' },
-  { val: 'silver', label: 'インナー：シルバー / ミルクティー', prompt: 'with chic peek-a-boo silver-beige / platinum inner-layer highlights subtly visible near her ears and lower under-layers' },
-  { val: 'blue', label: 'インナー：ブルー', prompt: 'with stylish peek-a-boo sapphire/icy-blue inner-layer highlights subtly visible near her ears and lower under-layers' },
-  { val: 'purple', label: 'インナー：ラベンダー / パープル', prompt: 'with dreamy peek-a-boo lavender-purple inner-layer highlights subtly visible near her ears and lower under-layers' },
-  { val: 'red', label: 'インナー：ワインレッド', prompt: 'with alluring peek-a-boo deep crimson-red inner-layer highlights subtly visible near her ears and lower under-layers' },
-  { val: 'gold', label: 'インナー：ゴールド / ブロンド', prompt: 'with luminous peek-a-boo champagne-gold / blonde inner-layer highlights subtly visible near her ears and lower under-layers' },
-  { val: 'mint', label: 'インナー：ミント / エメラルド', prompt: 'with fresh peek-a-boo mint-green inner-layer highlights subtly visible near her ears and lower under-layers' }
+  { val: '', label: 'なし', short: '', prompt: '' },
+  { val: 'pink', label: 'インナー：ピンク', short: 'インナピンク', prompt: 'with tasteful peek-a-boo pastel rose-pink inner-layer highlights subtly visible near her ears and lower under-layers' },
+  { val: 'silver', label: 'インナー：シルバー / ミルクティー', short: 'インナ銀', prompt: 'with chic peek-a-boo silver-beige / platinum inner-layer highlights subtly visible near her ears and lower under-layers' },
+  { val: 'blue', label: 'インナー：ブルー', short: 'インナ青', prompt: 'with stylish peek-a-boo sapphire/icy-blue inner-layer highlights subtly visible near her ears and lower under-layers' },
+  { val: 'purple', label: 'インナー：ラベンダー / パープル', short: 'インナ紫', prompt: 'with dreamy peek-a-boo lavender-purple inner-layer highlights subtly visible near her ears and lower under-layers' },
+  { val: 'red', label: 'インナー：ワインレッド', short: 'インナ赤', prompt: 'with alluring peek-a-boo deep crimson-red inner-layer highlights subtly visible near her ears and lower under-layers' },
+  { val: 'gold', label: 'インナー：ゴールド / ブロンド', short: 'インナ金', prompt: 'with luminous peek-a-boo champagne-gold / blonde inner-layer highlights subtly visible near her ears and lower under-layers' },
+  { val: 'mint', label: 'インナー：ミント / エメラルド', short: 'インナ緑', prompt: 'with fresh peek-a-boo mint-green inner-layer highlights subtly visible near her ears and lower under-layers' }
 ];
 
 const MAKEUPS = [
-  { val: '', label: 'なし（ベース任せ）', prompt: '' },
-  { val: 'bare_skincare', label: 'すっぴん風・スキンケア直後', prompt: 'Ultra-fresh, minimal near-bare skincare beauty look: clean natural lashes, soft natural eyebrows, no heavy eyeliner or eyeshadow, gentle natural rosy cheek flush, and softly moisturized sheer-pink lip balm sheen.' },
-  { val: 'natural', label: 'ナチュラルメイク（上品・王道）', prompt: 'Clean, understated, polished natural makeup: semi-matte luminous skin, neatly groomed natural brows, delicate soft brown eye definition, subtle peach-rose blush, and fresh sheer rose-pink or coral lips.' },
-  { val: 'minatoku', label: '港区女子メイク（華やか・ツヤ感）', prompt: 'Polished, luxurious Tokyo "Minato-ku Joshi" glam makeup: radiant semi-dewy skin with refined cheekbone highlighter, sculpted natural-arch brows, warm champagne-beige and soft brown-rose eyeshadow with clean subtle winged eyeliner, refined wispy curled lashes, rose-beige blush, and plump glossy coral-rose or berry-beige lips.' },
-  { val: 'jiraikei', label: '地雷系メイク（ドーリー・涙袋）', prompt: 'Distinct, doll-like Japanese "Jirai-kei" inspired makeup: luminous fair porcelain complexion, subtly emphasized puffy shimmering aegyo-sal (tear bags), soft burgundy and rose-pink eyeshadow blended along the lower lash line for a dreamy puppy-eyed look, thin downward-angled eyeliner, delicate doll-like lashes, high soft pink blush, and glossy sheer berry-red gradient lips.' },
-  { val: 'reiwagal', label: '令和ギャルメイク（盛れ・立体感）', prompt: 'Trendy modern Japanese Reiwa-Gal makeup: glowing sculpted complexion with crisp highlighter, sharp winged cat-eye liner, distinct clustered lashes, champagne-bronze shimmer eyeshadow, coral-peach blush, and plump glossy nude-coral or juicy pink lips.' },
-  { val: 'wonhong', label: '韓国 / ワンホンメイク（透明感＆束感まつげ）', prompt: 'Refined Korean / Wonhong-style idol beauty makeup: luminous porcelain-dewy skin, crisp delicate individual clustered manga-style lashes, subtle pearl glitter on the lower eyelids, soft blurred rose-peach blush, and glossy velvet-tint blurred gradient lips.' },
-  { val: 'cool_mode', label: 'クール・モードメイク（都会的・シャープ）', prompt: 'Editorial cool-chic Tokyo mode makeup: refined velvety matte skin, clean sculpted brows, sleek sharp minimalist eyeliner with cool taupe-gray eyeshadow, understated contour, and chic muted terracotta, rose-brown, or deep plum-nude lips.' },
-  { val: 'classic_red', label: 'クラシカル赤リップ（フレンチ上品）', prompt: 'Timeless, elegant Parisian-inspired classic makeup: flawless porcelain-satin skin, clean minimal brown eye definition with curled lashes, barely-there blush, and a refined satin crimson-red lip as the chic focal point.' },
-  { val: 'triple_random', label: '🎲 3択ランダム（地雷 / 港区 / 令和ギャル）', prompt: 'Randomly select ONE complete makeup style with equal probability: (A) Tasteful Jirai-kei with fair porcelain skin, shimmering aegyo-sal, soft rose-burgundy lower shadow, and berry gradient lips; (B) Polished Minato-ku Joshi glam with dewy highlight, champagne-brown eyes, subtle wing liner, and glossy rose-nude lips; or (C) Trendy modern Reiwa-Gal with crisp highlighter, sharp cat-eye liner, clustered lashes, and glossy juicy coral-pink lips.' }
+  { val: '', label: 'なし（ベース任せ）', short: '', prompt: '' },
+  { val: 'bare_skincare', label: 'すっぴん風・スキンケア直後', short: 'すっぴん風', prompt: 'Ultra-fresh, minimal near-bare skincare beauty look: clean natural lashes, soft natural eyebrows, no heavy eyeliner or eyeshadow, gentle natural rosy cheek flush, and softly moisturized sheer-pink lip balm sheen.' },
+  { val: 'natural', label: 'ナチュラルメイク（上品・王道）', short: 'ナチュラル', prompt: 'Clean, understated, polished natural makeup: semi-matte luminous skin, neatly groomed natural brows, delicate soft brown eye definition, subtle peach-rose blush, and fresh sheer rose-pink or coral lips.' },
+  { val: 'minatoku', label: '港区女子メイク（華やか・ツヤ感）', short: '港区', prompt: 'Polished, luxurious Tokyo "Minato-ku Joshi" glam makeup: radiant semi-dewy skin with refined cheekbone highlighter, sculpted natural-arch brows, warm champagne-beige and soft brown-rose eyeshadow with clean subtle winged eyeliner, refined wispy curled lashes, rose-beige blush, and plump glossy coral-rose or berry-beige lips.' },
+  { val: 'jiraikei', label: '地雷系メイク（ドーリー・涙袋）', short: '地雷系', prompt: 'Distinct, doll-like Japanese "Jirai-kei" inspired makeup: luminous fair porcelain complexion, subtly emphasized puffy shimmering aegyo-sal (tear bags), soft burgundy and rose-pink eyeshadow blended along the lower lash line for a dreamy puppy-eyed look, thin downward-angled eyeliner, delicate doll-like lashes, high soft pink blush, and glossy sheer berry-red gradient lips.' },
+  { val: 'reiwagal', label: '令和ギャルメイク（盛れ・立体感）', short: '令和ギャル', prompt: 'Trendy modern Japanese Reiwa-Gal makeup: glowing sculpted complexion with crisp highlighter, sharp winged cat-eye liner, distinct clustered lashes, champagne-bronze shimmer eyeshadow, coral-peach blush, and plump glossy nude-coral or juicy pink lips.' },
+  { val: 'wonhong', label: '韓国 / ワンホンメイク（透明感＆束感まつげ）', short: 'ワンホン', prompt: 'Refined Korean / Wonhong-style idol beauty makeup: luminous porcelain-dewy skin, crisp delicate individual clustered manga-style lashes, subtle pearl glitter on the lower eyelids, soft blurred rose-peach blush, and glossy velvet-tint blurred gradient lips.' },
+  { val: 'cool_mode', label: 'クール・モードメイク（都会的・シャープ）', short: 'モード', prompt: 'Editorial cool-chic Tokyo mode makeup: refined velvety matte skin, clean sculpted brows, sleek sharp minimalist eyeliner with cool taupe-gray eyeshadow, understated contour, and chic muted terracotta, rose-brown, or deep plum-nude lips.' },
+  { val: 'classic_red', label: 'クラシカル赤リップ（フレンチ上品）', short: '赤リップ', prompt: 'Timeless, elegant Parisian-inspired classic makeup: flawless porcelain-satin skin, clean minimal brown eye definition with curled lashes, barely-there blush, and a refined satin crimson-red lip as the chic focal point.' },
+  { val: 'triple_random', label: '🎲 3択ランダム（地雷 / 港区 / 令和ギャル）', short: 'メイク3択', prompt: 'Randomly select ONE complete makeup style with equal probability: (A) Tasteful Jirai-kei with fair porcelain skin, shimmering aegyo-sal, soft rose-burgundy lower shadow, and berry gradient lips; (B) Polished Minato-ku Joshi glam with dewy highlight, champagne-brown eyes, subtle wing liner, and glossy rose-nude lips; or (C) Trendy modern Reiwa-Gal with crisp highlighter, sharp cat-eye liner, clustered lashes, and glossy juicy coral-pink lips.' }
 ];
 
 const GLASSES_SHAPES = [
-  { val: 'oval', label: 'オーバル（知的・細長楕円）', prompt: 'sleek, delicate narrow oval full-rim glasses' },
-  { val: 'halfrim', label: 'ハーフリム（シャープ・知性）', prompt: 'refined half-rim (semi-rimless) glasses with a clean frameless lower edge' },
-  { val: 'rimless', label: '縁無し（リムレス・素顔感）', prompt: 'ultra-lightweight rimless (frameless) clear-lens glasses with sleek minimal temples and bridge' },
-  { val: 'boston', label: 'ボストン / 丸メガネ（おしゃれ）', prompt: 'stylish classic rounded Boston / panto-shaped glasses' },
-  { val: 'square', label: 'スクエア（クール・仕事できる感）', prompt: 'sharp, modern slim rectangular/square-shaped glasses' },
-  { val: 'wellington', label: 'ウェリントン（定番カジュアル）', prompt: 'classic flattering Wellington-shaped glasses' },
-  { val: 'cat_eye', label: 'フォックス / キャットアイ（大人）', prompt: 'subtle, sophisticated upswept cat-eye glasses' }
+  { val: 'oval', label: 'オーバル（知的・細長楕円）', short: 'オーバル', prompt: 'sleek, delicate narrow oval full-rim glasses' },
+  { val: 'halfrim', label: 'ハーフリム（シャープ・知性）', short: 'ハーフリム', prompt: 'refined half-rim (semi-rimless) glasses with a clean frameless lower edge' },
+  { val: 'rimless', label: '縁無し（リムレス・素顔感）', short: '縁無し', prompt: 'ultra-lightweight rimless (frameless) clear-lens glasses with sleek minimal temples and bridge' },
+  { val: 'boston', label: 'ボストン / 丸メガネ（おしゃれ）', short: 'ボストン', prompt: 'stylish classic rounded Boston / panto-shaped glasses' },
+  { val: 'square', label: 'スクエア（クール・仕事できる感）', short: 'スクエア', prompt: 'sharp, modern slim rectangular/square-shaped glasses' },
+  { val: 'wellington', label: 'ウェリントン（定番カジュアル）', short: 'ウェリントン', prompt: 'classic flattering Wellington-shaped glasses' },
+  { val: 'cat_eye', label: 'フォックス / キャットアイ（大人）', short: 'フォックス', prompt: 'subtle, sophisticated upswept cat-eye glasses' }
 ];
 
 const GLASSES_COLORS = [
-  { val: 'burgundy', label: '深みバーガンディ（赤茶）', prompt: 'muted deep crimson / burgundy-red finish (NOT bright flashy red)' },
-  { val: 'black', label: 'ブラック（黒）', prompt: 'sleek matte or glossy black finish' },
-  { val: 'gold', label: 'シャンパンゴールド', prompt: 'refined champagne-gold metal finish' },
-  { val: 'silver', label: 'シルバー / チタン', prompt: 'clean minimalist silver / titanium finish' },
-  { val: 'tortoise', label: 'べっ甲 / ダークブラウン', prompt: 'warm dark tortoise-shell / espresso-brown finish' },
-  { val: 'rose_gold', label: 'ローズゴールド（ピンク金）', prompt: 'delicate rose-gold finish' },
-  { val: 'clear', label: 'クリア（透明フレーム）', prompt: 'trendy translucent crystal-clear frame finish' }
+  { val: 'burgundy', label: '深みバーガンディ（赤茶）', short: 'バーガンディ', prompt: 'muted deep crimson / burgundy-red finish (NOT bright flashy red)' },
+  { val: 'black', label: 'ブラック（黒）', short: '黒', prompt: 'sleek matte or glossy black finish' },
+  { val: 'gold', label: 'シャンパンゴールド', short: '金', prompt: 'refined champagne-gold metal finish' },
+  { val: 'silver', label: 'シルバー / チタン', short: '銀', prompt: 'clean minimalist silver / titanium finish' },
+  { val: 'tortoise', label: 'べっ甲 / ダークブラウン', short: 'べっ甲', prompt: 'warm dark tortoise-shell / espresso-brown finish' },
+  { val: 'rose_gold', label: 'ローズゴールド（ピンク金）', short: 'ローズ金', prompt: 'delicate rose-gold finish' },
+  { val: 'clear', label: 'クリア（透明フレーム）', short: 'クリア', prompt: 'trendy translucent crystal-clear frame finish' }
 ];
 
 const GLASSES_THICKS = [
-  { val: 'ultra_thin', label: '極細メタル（繊細）', prompt: 'ultra-thin, whisper-delicate minimalist metal frame' },
-  { val: 'slim', label: '細身（上品・すっきり）', prompt: 'refined slim, lightweight frame' },
-  { val: 'medium', label: '標準（バランス良）', prompt: 'balanced medium-thickness stylish frame' },
-  { val: 'bold', label: '太めセル（アクセント・おしゃれ）', prompt: 'fashionable bold acetate frame (still keeping her eyes completely clear and unobstructed)' }
+  { val: 'ultra_thin', label: '極細メタル（繊細）', short: '極細', prompt: 'ultra-thin, whisper-delicate minimalist metal frame' },
+  { val: 'slim', label: '細身（上品・すっきり）', short: '細', prompt: 'refined slim, lightweight frame' },
+  { val: 'medium', label: '標準（バランス良）', short: '標準', prompt: 'balanced medium-thickness stylish frame' },
+  { val: 'bold', label: '太めセル（アクセント・おしゃれ）', short: '太め', prompt: 'fashionable bold acetate frame (still keeping her eyes completely clear and unobstructed)' }
+];
+
+const TIMES_OF_DAY = [
+  { val: '', label: 'なし（ベース任せ）', short: '', prompt: '' },
+  { val: 'morning', label: '朝（爽やかな朝の光）', short: '朝', prompt: 'Fresh, airy morning atmosphere with crisp soft natural morning light (ignore conflicting night/sunset time notes ONLY if the scene naturally fits daytime).' },
+  { val: 'daytime', label: '昼（明るい自然光）', short: '昼', prompt: 'Bright, clear natural daytime lighting with clean soft shadows and vibrant clarity.' },
+  { val: 'golden_hour', label: '夕方（ゴールデンアワー / 西日）', short: '夕方', prompt: 'Warm golden-hour sunset glow streaming across the scene with rich amber rim light and luminous backlighting.' },
+  { val: 'blue_hour', label: 'マジックアワー（薄暮・ブルーアワー）', short: '薄暮', prompt: 'Atmospheric blue-hour twilight blending cool deep-blue dusk with warm glowing ambient lights (keeping her face clearly and warmly lit).' },
+  { val: 'night', label: '夜（ムーディな夜景・間接照明）', short: '夜', prompt: 'Cozy, cinematic night lighting with soft warm ambient lights, bokeh, or subtle rim light (always keeping her face clearly and warmly illuminated from the front).' }
 ];
 
 const EXPRESSIONS = [
-  { val: '', label: 'なし（ベース任せ・笑顔）', prompt: '' },
-  { val: 'random_1_4', label: '🎲 ランダム（微微笑/アンニュイ/目線外し/照れ）', prompt: 'Randomly select ONE micro-expression with equal probability: (1) Gentle closed-mouth subtle smile with warm affectionate eyes; (2) Cool, unsmiling introspective ennui gaze directly at the lens; (3) Completely unposed candid moment looking naturally away from the camera; or (4) Endearing bashful caught-off-guard shy expression with slightly wide eyes and soft blush.' },
-  { val: 'subtle_smile', label: '表1：口を閉じた微微笑（上品・落ち着き）', prompt: 'A quiet, understated, gentle closed-mouth micro-smile. Her lips are softly closed with a subtle, delicate upturn at the corners—no teeth showing. Eyes have a soft, calm, affectionate warmth gazing directly into the camera.' },
-  { val: 'ennui', label: '表2：無表情・アンニュイ（クール写真集）', prompt: 'An unsmiling, calm, introspective, cool editorial expression. Lips are relaxed, natural, and slightly closed with no smile at all. Eyes look directly into the lens with a candid, dreamy, deep moody gaze.' },
-  { val: 'look_away', label: '表3：目線外しスナップ（自然体・彼女感）', prompt: 'A completely unposed candid moment where she is NOT looking at the camera. Her gaze is naturally averted—looking thoughtfully off to the side, slightly down, or past the lens as if lost in thought in a spontaneous snapshot. Lips softly relaxed.' },
-  { val: 'shy_puzzled', label: '表4：きょとん・照れ顔（不意打ち・隙）', prompt: 'A slightly startled, bashful, endearing caught-off-guard expression. Eyes are slightly wide and curious with a soft shy gaze at the lens, lips slightly parted in a natural "eh?" reaction, with a subtle rosy flush on her cheeks.' },
-  { val: 'tehepero', label: '表5：お茶目てへぺろ（安全寄り・指名専用）', prompt: 'An innocent, playful, cheeky micro-expression: she winks one eye playfully with a bashful little grin, showing just the tiniest, ultra-subtle tip of her tongue peeked delicately at the very corner of her lips (modest wholesome Japanese "tehepero", NOT exaggerated or distorted).' },
-  { val: 'big_laugh', label: '満面の笑み・くしゃっと笑顔', prompt: 'A radiant, genuine, joyful beaming smile with softly crinkling happy eyes—bright, heartwarming, completely natural happiness looking at the camera.' },
-  { val: 'wink', label: 'チャーミング・ウインク', prompt: 'A cute, confident, playful wink with one eye closed and a charming bright smile directly at the camera.' },
-  { val: 'alluring_glance', label: '流し目・色っぽい微笑み（大人っぽさ）', prompt: 'A poised, subtly alluring sidelong glance toward the camera with half-lidded serene eyes and a soft, enigmatic closed-mouth smile.' },
-  { val: 'sleepy_soft', label: '眠そう・とろーん顔（朝ホテル・自室向け）', prompt: 'A soft, relaxed, slightly sleepy and cozy expression with gentle dreamy eyes and relaxed lips, capturing an intimate quiet morning or late-night mood.' },
-  { val: 'pout_cute', label: 'ちょっとぷくっ・可愛くすね顔', prompt: 'An adorable, playful mild pout—cheeks very slightly puffed and lips gently pursed in a cute teasing "hmph" expression while gazing up at the camera.' }
+  { val: '', label: 'なし（ベース任せ・笑顔）', short: '', prompt: '' },
+  { val: 'random_1_4', label: '🎲 ランダム（微微笑/アンニュイ/目線外し/照れ）', short: '表ランダム', prompt: 'Randomly select ONE micro-expression with equal probability: (1) Gentle closed-mouth subtle smile with warm affectionate eyes; (2) Cool, unsmiling introspective ennui gaze directly at the lens; (3) Completely unposed candid moment looking naturally away from the camera; or (4) Endearing bashful caught-off-guard shy expression with slightly wide eyes and soft blush.' },
+  { val: 'subtle_smile', label: '表1：口を閉じた微微笑（上品・落ち着き）', short: '微微笑', prompt: 'A quiet, understated, gentle closed-mouth micro-smile. Her lips are softly closed with a subtle, delicate upturn at the corners—no teeth showing. Eyes have a soft, calm, affectionate warmth gazing directly into the camera.' },
+  { val: 'ennui', label: '表2：無表情・アンニュイ（クール写真集）', short: 'アンニュイ', prompt: 'An unsmiling, calm, introspective, cool editorial expression. Lips are relaxed, natural, and slightly closed with no smile at all. Eyes look directly into the lens with a candid, dreamy, deep moody gaze.' },
+  { val: 'look_away', label: '表3：目線外しスナップ（自然体・彼女感）', short: '目線外し', prompt: 'A completely unposed candid moment where she is NOT looking at the camera. Her gaze is naturally averted—looking thoughtfully off to the side, slightly down, or past the lens as if lost in thought in a spontaneous snapshot. Lips softly relaxed.' },
+  { val: 'shy_puzzled', label: '表4：きょとん・照れ顔（不意打ち・隙）', short: '照れ顔', prompt: 'A slightly startled, bashful, endearing caught-off-guard expression. Eyes are slightly wide and curious with a soft shy gaze at the lens, lips slightly parted in a natural "eh?" reaction, with a subtle rosy flush on her cheeks.' },
+  { val: 'tehepero', label: '表5：お茶目てへぺろ（安全寄り・指名専用）', short: 'てへぺろ', prompt: 'An innocent, playful, cheeky micro-expression: she winks one eye playfully with a bashful little grin, showing just the tiniest, ultra-subtle tip of her tongue peeked delicately at the very corner of her lips (modest wholesome Japanese "tehepero", NOT exaggerated or distorted).' },
+  { val: 'big_laugh', label: '満面の笑み・くしゃっと笑顔', short: '満面笑顔', prompt: 'A radiant, genuine, joyful beaming smile with softly crinkling happy eyes—bright, heartwarming, completely natural happiness looking at the camera.' },
+  { val: 'wink', label: 'チャーミング・ウインク', short: 'ウインク', prompt: 'A cute, confident, playful wink with one eye closed and a charming bright smile directly at the camera.' },
+  { val: 'alluring_glance', label: '流し目・色っぽい微笑み（大人っぽさ）', short: '流し目', prompt: 'A poised, subtly alluring sidelong glance toward the camera with half-lidded serene eyes and a soft, enigmatic closed-mouth smile.' },
+  { val: 'sleepy_soft', label: '眠そう・とろーん顔（朝ホテル・自室向け）', short: '眠そう', prompt: 'A soft, relaxed, slightly sleepy and cozy expression with gentle dreamy eyes and relaxed lips, capturing an intimate quiet morning or late-night mood.' },
+  { val: 'pout_cute', label: 'ちょっとぷくっ・可愛くすね顔', short: 'ぷくっ', prompt: 'An adorable, playful mild pout—cheeks very slightly puffed and lips gently pursed in a cute teasing "hmph" expression while gazing up at the camera.' }
 ];
 
 const POSES = [
-  { val: '', label: 'なし（ベース任せ・ランダム）', prompt: '' },
-  { val: 'contrapposto', label: '立ち姿（エレガント・コントラポスト）', prompt: 'Standing gracefully in an elegant, natural contrapposto pose suited to the scene.' },
-  { val: 'look_back', label: '振り返り（肩越しに振り返る）', prompt: 'Standing or walking ahead and turning her head and upper body back over her shoulder toward the camera.' },
-  { val: 'sitting_crossed', label: '座り姿（脚を組んでスタイリッシュ）', prompt: 'Sitting gracefully on an appropriate seat/bench/chair in the scene with legs neatly crossed, angled candidly toward the camera.' },
-  { val: 'crouching', label: 'しゃがみ / 座り込み（見上げ構図）', prompt: 'Crouching or squatting gracefully down low with knees neatly together, looking up toward the camera.' },
-  { val: 'head_rest', label: '頬杖（テーブル等でリラックス）', prompt: 'Seated comfortably leaning lightly on her elbow with her cheek or chin resting gently in her hand (head rest).' },
-  { val: 'lean_forward', label: '前かがみ（カメラへぐっと寄り）', prompt: 'Leaning playfully forward toward the camera (with hands resting lightly on her knees while standing, or leaning across a table/railing).' },
-  { val: 'stretch', label: '背伸び（両腕を上げて爽やか）', prompt: 'Stretching gracefully with both arms raised overhead in a refreshing, natural candid stretch.' },
-  { val: 'reclining', label: 'くつろぎ・寝そべり（ベッド/ソファ/芝生）', prompt: 'Relaxing comfortably reclined or lying gracefully propped up on one elbow (suited to bed, sofa, rug, or picnic blanket).' },
-  { val: 'hug_knees', label: '体育座り・膝抱え（ちょこんと可愛い）', prompt: 'Sitting cozily hugging her own knees neatly together, turning warmly toward the camera.' }
+  { val: '', label: 'なし（ベース任せ・ランダム）', short: '', prompt: '' },
+  { val: 'contrapposto', label: '立ち姿（エレガント・コントラポスト）', short: '立ち姿', prompt: 'Standing gracefully in an elegant, natural contrapposto pose suited to the scene.' },
+  { val: 'look_back', label: '振り返り（肩越しに振り返る）', short: '振り返り', prompt: 'Standing or walking ahead and turning her head and upper body back over her shoulder toward the camera.' },
+  { val: 'sitting_crossed', label: '座り姿（脚を組んでスタイリッシュ）', short: '脚組み座り', prompt: 'Sitting gracefully on an appropriate seat/bench/chair in the scene with legs neatly crossed, angled candidly toward the camera.' },
+  { val: 'crouching', label: 'しゃがみ / 座り込み（見上げ構図）', short: 'しゃがみ', prompt: 'Crouching or squatting gracefully down low with knees neatly together, looking up toward the camera.' },
+  { val: 'head_rest', label: '頬杖（テーブル等でリラックス）', short: '頬杖', prompt: 'Seated comfortably leaning lightly on her elbow with her cheek or chin resting gently in her hand (head rest).' },
+  { val: 'lean_forward', label: '前かがみ（カメラへぐっと寄り）', short: '前かがみ', prompt: 'Leaning playfully forward toward the camera (with hands resting lightly on her knees while standing, or leaning across a table/railing).' },
+  { val: 'stretch', label: '背伸び（両腕を上げて爽やか）', short: '背伸び', prompt: 'Stretching gracefully with both arms raised overhead in a refreshing, natural candid stretch.' },
+  { val: 'reclining', label: 'くつろぎ・寝そべり（ベッド/ソファ/芝生）', short: '寝そべり', prompt: 'Relaxing comfortably reclined or lying gracefully propped up on one elbow (suited to bed, sofa, rug, or picnic blanket).' },
+  { val: 'hug_knees', label: '体育座り・膝抱え（ちょこんと可愛い）', short: '膝抱え', prompt: 'Sitting cozily hugging her own knees neatly together, turning warmly toward the camera.' }
+];
+
+const GESTURES = [
+  { val: '', label: 'なし（ベース任せ・ランダム推奨）', short: '', prompt: '' },
+  { val: 'peace_under_chin', label: '片手ピースを頬の下に添える（可愛い定番）', short: '顎下ピース', prompt: 'Making a cute peace sign with one hand held gently right beneath her cheek/chin, resting softly with a charming smile.' },
+  { val: 'hand_heart_chest', label: '両手でハートを作り胸元に添える', short: '胸元ハート', prompt: 'Forming a cute, clear heart shape with both hands held gently right in front of her chest with a sweet, warm smile.' },
+  { val: 'hair_tuck', label: '髪を耳にかける（自然・鉄板）', short: '耳掛け仕草', prompt: 'Gently tucking a strand of hair behind her ear with a subtle charming head tilt.' },
+  { val: 'peace_cheek', label: '頬の横でピース', short: 'ピース', prompt: 'Making a cute casual peace sign lightly near her cheek.' },
+  { val: 'finger_heart', label: '指ハート', short: '指ハート', prompt: 'Making a subtle, cute finger-heart gesture toward the camera.' },
+  { val: 'frame_face', label: '両手で顔を包む / 小顔ポーズ', short: '両手頬', prompt: 'Gently cupping or touching both cheeks softly with her hands in an endearing pose.' },
+  { val: 'reach_hand', label: 'カメラへ手を伸ばす（彼女感）', short: '手伸ばし', prompt: 'Softly reaching one hand gently toward the camera as if inviting the viewer closer.' },
+  { val: 'hand_hip', label: '腰に手を当てる（クール・大人）', short: '腰当て', prompt: 'Resting one hand lightly and naturally on her hip or waist with poised confidence.' },
+  { val: 'wave_small', label: '小さく手を振る（親しみやすい）', short: '手振り', prompt: 'Giving a small, friendly, casual wave with one hand.' },
+  { val: 'bare_relaxed', label: '何もせず自然体（手元フリー）', short: '自然体', prompt: 'Hands resting naturally and effortlessly at her sides or lap with zero forced gesture.' }
 ];
 
 const ANGLES = [
-  { val: '', label: 'なし（ベース任せ）', prompt: '' },
-  { val: 'high', label: 'ハイアングル（上から見下ろし）', prompt: 'Distinct high-angle camera position noticeably above eye level looking down at her with a charming upward gaze.' },
-  { val: 'low', label: 'ローアングル（下から見上げ）', prompt: 'Dramatic low-angle camera position near waist/knee level looking upward, emphasizing style and vertical background depth.' },
-  { val: 'three_quarter', label: '斜め45度（立体感・王道美）', prompt: 'Flattering three-quarter view angled cleanly at 45 degrees to capture natural depth and facial contour.' },
-  { val: 'dutch', label: 'ダッチアングル（斜め傾けスナップ）', prompt: 'Dynamic dutch angle with the camera clearly tilted diagonally for a candid, lively editorial snapshot feel.' },
-  { val: 'fg_bokeh', label: '前ボケ越し（奥行き・覗き見感）', prompt: 'Foreground bokeh framing peeking past softly blurred nearby environmental elements with razor-sharp focus on her.' },
-  { val: 'ots', label: '肩越し（後ろ側から振り返り）', prompt: 'Over-the-shoulder perspective positioned behind her back as she turns back toward the lens.' },
-  { val: 'pov', label: '至近距離デートPOV（隣・向かい目線）', prompt: 'Intimate first-person close date POV at personal eye-to-eye distance as if sitting or walking right beside her.' },
-  { val: 'eye_level', label: '目線正面（ストレート）', prompt: 'Classic eye-level straight-on front portrait perspective.' }
+  { val: '', label: 'なし（ベース任せ）', short: '', prompt: '' },
+  { val: 'high', label: 'ハイアングル（上から見下ろし）', short: 'ハイ', prompt: 'Distinct high-angle camera position noticeably above eye level looking down at her with a charming upward gaze.' },
+  { val: 'low', label: 'ローアングル（下から見上げ）', short: 'ロー', prompt: 'Dramatic low-angle camera position near waist/knee level looking upward, emphasizing style and vertical background depth.' },
+  { val: 'three_quarter', label: '斜め45度（立体感・王道美）', short: '斜め45°', prompt: 'Flattering three-quarter view angled cleanly at 45 degrees to capture natural depth and facial contour.' },
+  { val: 'dutch', label: 'ダッチアングル（斜め傾けスナップ）', short: 'ダッチ', prompt: 'Dynamic dutch angle with the camera clearly tilted diagonally for a candid, lively editorial snapshot feel.' },
+  { val: 'fg_bokeh', label: '前ボケ越し（奥行き・覗き見感）', short: '前ボケ', prompt: 'Foreground bokeh framing peeking past softly blurred nearby environmental elements with razor-sharp focus on her.' },
+  { val: 'ots', label: '肩越し（後ろ側から振り返り）', short: '肩越し', prompt: 'Over-the-shoulder perspective positioned behind her back as she turns back toward the lens.' },
+  { val: 'pov', label: '至近距離デートPOV（隣・向かい目線）', short: '至近POV', prompt: 'Intimate first-person close date POV at personal eye-to-eye distance as if sitting or walking right beside her.' },
+  { val: 'eye_level', label: '目線正面（ストレート）', short: '正面', prompt: 'Classic eye-level straight-on front portrait perspective.' }
 ];
 
 const FRAMES = [
-  { val: '', label: 'なし（ベース任せ）', prompt: '' },
-  { val: 'closeup', label: '顔アップ（クローズアップ）', prompt: 'Intimate close-up framing focused prominently on her face and shoulders.' },
-  { val: 'bustup', label: 'バストアップ（上半身）', prompt: 'Clean upper-body (bust-up) portrait framing filling the foreground.' },
-  { val: 'cowboy', label: 'カウボーイショット（太もも上）', prompt: 'Flattering cowboy shot framing from mid-thigh up, prominently filling the frame.' },
-  { val: 'fullbody', label: '全身（画面いっぱい・引き禁止）', prompt: 'Full-body portrait tightly framed so she fills the frame prominently from head to toe—strictly NO distant wide shots.' }
+  { val: '', label: 'なし（ベース任せ）', short: '', prompt: '' },
+  { val: 'closeup', label: '顔アップ（クローズアップ）', short: '顔アップ', prompt: 'Intimate close-up framing focused prominently on her face and shoulders.' },
+  { val: 'bustup', label: 'バストアップ（上半身）', short: 'バストアップ', prompt: 'Clean upper-body (bust-up) portrait framing filling the foreground.' },
+  { val: 'cowboy', label: 'カウボーイショット（太もも上）', short: '太もも上', prompt: 'Flattering cowboy shot framing from mid-thigh up, prominently filling the frame.' },
+  { val: 'fullbody', label: '全身（画面いっぱい・引き禁止）', short: '全身', prompt: 'Full-body portrait tightly framed so she fills the frame prominently from head to toe—strictly NO distant wide shots.' }
 ];
 
 // ==================== 状態管理 ====================
@@ -636,17 +714,18 @@ let wetHair = 'off';
 let dewySkin = 'off';
 let glassesMode = 'off';
 let editingId = null;
+let presetNameManual = false;
 
 function normalizeData(obj) {
   const baseObj = obj && typeof obj === 'object' ? obj : JSON.parse(JSON.stringify(DEFAULT_DATA));
   if (!Array.isArray(baseObj.bases)) baseObj.bases = JSON.parse(JSON.stringify(DEFAULT_DATA.bases));
   if (!Array.isArray(baseObj.customs)) {
-    // 旧v2データからの移行救済
     const migrated = [];
     if (Array.isArray(baseObj.hairs)) migrated.push(...baseObj.hairs);
     if (Array.isArray(baseObj.exprs)) migrated.push(...baseObj.exprs);
     baseObj.customs = migrated.length > 0 ? migrated : JSON.parse(JSON.stringify(DEFAULT_DATA.customs));
   }
+  if (!Array.isArray(baseObj.presets)) baseObj.presets = [];
   if (!Array.isArray(baseObj.recentBaseIds)) baseObj.recentBaseIds = [];
   ['bases', 'customs'].forEach(k => {
     baseObj[k].forEach(item => {
@@ -676,6 +755,8 @@ function updateStats() {
   document.getElementById('baseCountLabel').textContent = data.bases.length;
   document.getElementById('statBases').textContent = data.bases.length;
   document.getElementById('statCustoms').textContent = data.customs.length;
+  document.getElementById('statPresets').textContent = data.presets.length;
+  document.getElementById('presetCountLabel').textContent = data.presets.length + '件';
 }
 
 function showToast(msg) {
@@ -714,8 +795,10 @@ function initStaticOptions() {
   fillStaticSelect('optGlassesShape', GLASSES_SHAPES);
   fillStaticSelect('optGlassesColor', GLASSES_COLORS);
   fillStaticSelect('optGlassesThick', GLASSES_THICKS);
+  fillStaticSelect('optTime', TIMES_OF_DAY);
   fillStaticSelect('optExpr', EXPRESSIONS);
   fillStaticSelect('optPose', POSES);
+  fillStaticSelect('optGesture', GESTURES);
   fillStaticSelect('optAngle', ANGLES);
   fillStaticSelect('optFrame', FRAMES);
 }
@@ -748,12 +831,172 @@ function setChipActive(groupId, val) {
   });
 }
 
+// ==================== プリセット機能（自動ネーミング対応） ====================
+function findShort(list, val) {
+  const f = list.find(x => x.val === val);
+  return f ? (f.short || '') : '';
+}
+
+function buildAutoPresetName() {
+  const parts = [];
+  const mk = findShort(MAKEUPS, document.getElementById('optMakeup').value);
+  if (mk) parts.push(mk);
+  const hc = findShort(HAIR_COLORS, document.getElementById('optHairColor').value);
+  if (hc) parts.push(hc);
+  const ic = findShort(INNER_COLORS, document.getElementById('optInnerColor').value);
+  if (ic) parts.push(ic);
+  const hs = findShort(HAIR_STYLES, document.getElementById('optHairStyle').value);
+  if (hs) parts.push(hs);
+  if (wetHair === 'light') parts.push('濡れ髪');
+  else if (wetHair === 'rich') parts.push('強ウェット');
+  if (dewySkin === 'face') parts.push('顔ツヤ');
+  else if (dewySkin === 'body') parts.push('全身ツヤ');
+  if (glassesMode === 'burgundy3') parts.push('赤細眼鏡3択');
+  else if (glassesMode === 'custom') {
+    const gc = findShort(GLASSES_COLORS, document.getElementById('optGlassesColor').value);
+    const gs = findShort(GLASSES_SHAPES, document.getElementById('optGlassesShape').value);
+    parts.push(`${gc}${gs}眼鏡`);
+  }
+  const ex = findShort(EXPRESSIONS, document.getElementById('optExpr').value);
+  if (ex) parts.push(ex);
+  const tm = findShort(TIMES_OF_DAY, document.getElementById('optTime').value);
+  if (tm) parts.push(tm);
+  const ps = findShort(POSES, document.getElementById('optPose').value);
+  if (ps) parts.push(ps);
+  const gs = findShort(GESTURES, document.getElementById('optGesture').value);
+  if (gs) parts.push(gs);
+  const ag = findShort(ANGLES, document.getElementById('optAngle').value);
+  if (ag) parts.push(ag);
+  const fr = findShort(FRAMES, document.getElementById('optFrame').value);
+  if (fr) parts.push(fr);
+  if (outfitKeep) parts.push('衣装継続');
+
+  if (parts.length === 0) {
+    const baseObj = data.bases.find(x => x.id === document.getElementById('selBase').value);
+    return baseObj ? baseObj.title + '（標準）' : 'カスタム設定';
+  }
+  return parts.join(' × ');
+}
+
+function updateAutoPresetInput() {
+  if (presetNameManual) return;
+  const input = document.getElementById('presetNameInput');
+  input.value = buildAutoPresetName();
+}
+
+function getCurrentPresetState() {
+  return {
+    outfitKeep,
+    optHairStyle: document.getElementById('optHairStyle').value,
+    optHairColor: document.getElementById('optHairColor').value,
+    optInnerColor: document.getElementById('optInnerColor').value,
+    wetHair,
+    dewySkin,
+    optMakeup: document.getElementById('optMakeup').value,
+    glassesMode,
+    optGlassesShape: document.getElementById('optGlassesShape').value,
+    optGlassesColor: document.getElementById('optGlassesColor').value,
+    optGlassesThick: document.getElementById('optGlassesThick').value,
+    optTime: document.getElementById('optTime').value,
+    optExpr: document.getElementById('optExpr').value,
+    optPose: document.getElementById('optPose').value,
+    optGesture: document.getElementById('optGesture').value,
+    optAngle: document.getElementById('optAngle').value,
+    optFrame: document.getElementById('optFrame').value,
+    selCustom: document.getElementById('selCustom').value,
+    extraNote: document.getElementById('extraNote').value.trim()
+  };
+}
+
+function saveCurrentPreset() {
+  const input = document.getElementById('presetNameInput');
+  const name = input.value.trim() || buildAutoPresetName();
+  const state = getCurrentPresetState();
+  const existingIdx = data.presets.findIndex(p => p.name === name);
+  if (existingIdx !== -1) {
+    if (!confirm(`同名のプリセット「${name}」を上書きしますか？`)) return;
+    data.presets[existingIdx].state = state;
+    showToast(`「${name}」を上書き保存しました`);
+  } else {
+    data.presets.push({ id: 'p_' + Date.now(), name, state });
+    showToast(`プリセット「${name}」を保存しました`);
+  }
+  presetNameManual = false;
+  saveData();
+  renderPresets();
+  updateAutoPresetInput();
+}
+
+function applyPreset(id) {
+  const p = data.presets.find(x => x.id === id);
+  if (!p || !p.state) return;
+  const s = p.state;
+
+  outfitKeep = !!s.outfitKeep;
+  document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
+  document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
+
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','selCustom'].forEach(k => {
+    const el = document.getElementById(k);
+    if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
+      el.value = s[k];
+    }
+  });
+  document.getElementById('extraNote').value = s.extraNote || '';
+
+  wetHair = s.wetHair || 'off'; setChipActive('wetHairGroup', wetHair);
+  dewySkin = s.dewySkin || 'off'; setChipActive('dewySkinGroup', dewySkin);
+  glassesMode = s.glassesMode || 'off'; setChipActive('glassesModeGroup', glassesMode);
+
+  presetNameManual = false;
+  updatePreview();
+  showToast(`プリセット「${p.name}」を適用しました`);
+}
+
+function deletePreset(evt, id) {
+  evt.stopPropagation();
+  const p = data.presets.find(x => x.id === id);
+  if (!p) return;
+  if (!confirm(`プリセット「${p.name}」を削除しますか？`)) return;
+  data.presets = data.presets.filter(x => x.id !== id);
+  saveData();
+  renderPresets();
+  showToast('プリセットを削除しました');
+}
+
+function renderPresets() {
+  const box = document.getElementById('presetChips');
+  box.innerHTML = '';
+  if (data.presets.length === 0) {
+    box.innerHTML = '<span style="font-size:12px; color:var(--muted);">まだ保存がありません。下の欄から今の設定を保存できます。</span>';
+    return;
+  }
+  data.presets.forEach(p => {
+    const chip = document.createElement('div');
+    chip.className = 'q-chip preset-chip';
+    chip.onclick = () => applyPreset(p.id);
+
+    const txt = document.createElement('span');
+    txt.textContent = p.name;
+
+    const del = document.createElement('span');
+    del.className = 'preset-del';
+    del.textContent = '×';
+    del.title = '削除';
+    del.onclick = e => deletePreset(e, p.id);
+
+    chip.appendChild(txt);
+    chip.appendChild(del);
+    box.appendChild(chip);
+  });
+}
+
 function resetAllOptions() {
   outfitKeep = false;
   document.getElementById('outfitKeepToggle').classList.remove('on');
   document.getElementById('outfitKeepPill').textContent = 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optExpr','optPose','optAngle','optFrame','selCustom'].forEach(id => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optTime','optExpr','optPose','optGesture','optAngle','optFrame','selCustom'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('extraNote').value = '';
@@ -762,6 +1005,7 @@ function resetAllOptions() {
   dewySkin = 'off'; setChipActive('dewySkinGroup', 'off');
   glassesMode = 'off'; setChipActive('glassesModeGroup', 'off');
 
+  presetNameManual = false;
   updatePreview();
   showToast('全オプションを初期値に戻しました');
 }
@@ -923,6 +1167,7 @@ function populateSelects() {
     sel.appendChild(opt);
   });
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  renderPresets();
   updateStats();
   updatePreview();
 }
@@ -934,11 +1179,9 @@ function findPrompt(list, val) {
 }
 
 function updateBadgesAndStates() {
-  // メガネカスタム有効化
   const gWrap = document.getElementById('glassesCustomWrap');
   gWrap.classList.toggle('disabled-block', glassesMode !== 'custom');
 
-  // バッジ更新
   const hairCount = [
     document.getElementById('optHairStyle').value,
     document.getElementById('optHairColor').value,
@@ -959,8 +1202,10 @@ function updateBadgesAndStates() {
   bBeauty.classList.toggle('on', beautyCount > 0);
 
   const dirCount = [
+    document.getElementById('optTime').value,
     document.getElementById('optExpr').value,
     document.getElementById('optPose').value,
+    document.getElementById('optGesture').value,
     document.getElementById('optAngle').value,
     document.getElementById('optFrame').value
   ].filter(Boolean).length;
@@ -980,7 +1225,6 @@ function updateBadgesAndStates() {
 function buildAppearanceBlock() {
   const lines = [];
 
-  // 髪型・髪色・インナーカラー・濡れ髪
   const hStyle = findPrompt(HAIR_STYLES, document.getElementById('optHairStyle').value);
   const hColor = findPrompt(HAIR_COLORS, document.getElementById('optHairColor').value);
   const iColor = findPrompt(INNER_COLORS, document.getElementById('optInnerColor').value);
@@ -998,60 +1242,67 @@ function buildAppearanceBlock() {
     lines.push('- Hair Styling: ' + hairParts.join(' '));
   }
 
-  // メイク
   const mk = findPrompt(MAKEUPS, document.getElementById('optMakeup').value);
   if (mk) {
     lines.push('- Makeup: ' + mk);
   }
 
-  // しっとりツヤ肌
   if (dewySkin === 'face') {
     lines.push('- Dewy Skin Glow (Face): Give her face an ultra-fresh, hydrated dewy glass-skin complexion with a healthy natural translucent skincare glow.');
   } else if (dewySkin === 'body') {
     lines.push('- Dewy Skin Glow (Face & Body): Give her face an ultra-fresh hydrated dewy glass-skin glow, AND extend a subtle, healthy, moisturized body-oil/lotion luminous sheen across her collarbones, shoulders, arms, and visible skin.');
   }
 
-  // メガネ
   if (glassesMode === 'burgundy3') {
-    lines.push('- Eyewear (OVERRIDE any "NO eyewear" note): Wearing ultra-flattering, delicate glasses—randomly pick ONE with equal probability: (1) ultra-thin oval metal frames in muted deep burgundy-red, (2) ultra-thin half-rim frames in muted deep burgundy-red, or (3) delicate rimless glasses with ultra-thin deep burgundy-red temples. Always use crystal-clear anti-reflective lenses so her eyes and exact likeness remain 100% clear.');
+    lines.push('- Eyewear (OVERRIDE any "NO eyewear" note): Wearing ultra-flattering, delicate glasses—randomly pick ONE with equal probability: (1) ultra-thin oval metal frames in muted deep burgundy-red, (2) ultra-thin half-rim frames in muted deep burgundy-red, or (3) delicate rimless glasses with ultra-thin deep burgundy-red temples. Always use crystal-clear anti-reflective lenses so her eyes and exact likeness remain clear.');
   } else if (glassesMode === 'custom') {
     const gShape = findPrompt(GLASSES_SHAPES, document.getElementById('optGlassesShape').value);
     const gColor = findPrompt(GLASSES_COLORS, document.getElementById('optGlassesColor').value);
     const gThick = findPrompt(GLASSES_THICKS, document.getElementById('optGlassesThick').value);
-    lines.push(`- Eyewear (OVERRIDE any "NO eyewear" note): Wearing ${gShape}, featuring a ${gThick} in a ${gColor}. Always use crystal-clear anti-reflective lenses so her eyes and exact likeness from image_0.png remain 100% clear and unobstructed.`);
+    lines.push(`- Eyewear (OVERRIDE any "NO eyewear" note): Wearing ${gShape}, featuring a ${gThick} in a ${gColor}. Always use crystal-clear anti-reflective lenses so her eyes and exact likeness from image_0.png remain clear and unobstructed.`);
   }
 
   if (lines.length === 0) return '';
   return `【CUSTOM APPEARANCE & STYLING OVERRIDE (Preserve Core Facial Identity):
 Strictly keep the exact facial bone structure, eye shape, nose, lips, and unmistakable likeness of image_0.png completely unchanged, while applying the following custom styling:
-${lines.join('\n')}
+${lines.join('
+')}
 Always look unmistakably like the exact same woman from image_0.png.】`;
 }
 
 function buildDirectionBlock() {
   const lines = [];
+  const tm = findPrompt(TIMES_OF_DAY, document.getElementById('optTime').value);
   const expr = findPrompt(EXPRESSIONS, document.getElementById('optExpr').value);
   const pose = findPrompt(POSES, document.getElementById('optPose').value);
+  const gest = findPrompt(GESTURES, document.getElementById('optGesture').value);
   const angle = findPrompt(ANGLES, document.getElementById('optAngle').value);
   const frame = findPrompt(FRAMES, document.getElementById('optFrame').value);
 
+  if (tm) {
+    lines.push('- TIME OF DAY & LIGHTING OVERRIDE: ' + tm);
+  }
   if (expr) {
     lines.push('- CRITICAL EXPRESSION OVERRIDE (Ignore default smiling/eye-contact rules above): ' + expr);
   }
   if (pose) {
     lines.push('- CRITICAL POSE OVERRIDE (Ignore random posture list above): ' + pose);
   }
+  if (gest) {
+    lines.push('- HAND GESTURE OVERRIDE: ' + gest);
+  }
   if (angle) {
-    lines.push('- CRITICAL CAMERA ANGLE OVERRIDE (Commit 100% to this angle): ' + angle);
+    lines.push('- CRITICAL CAMERA ANGLE OVERRIDE (Commit clearly to this angle): ' + angle);
   }
   if (frame) {
     lines.push('- CRITICAL FRAMING OVERRIDE: ' + frame);
   }
 
   if (lines.length === 0) return '';
-  return `【CRITICAL DIRECTION OVERRIDE (Expression / Pose / Camera):
-Completely OVERRIDE any conflicting expression, posture, camera angle, or framing instructions in the base prompt above with these exact directions:
-${lines.join('\n')}】`;
+  return `【CRITICAL DIRECTION OVERRIDE (Time / Expression / Pose / Gesture / Camera):
+Override any conflicting time-of-day, expression, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these exact directions:
+${lines.join('
+')}】`;
 }
 
 function buildMergedPrompt() {
@@ -1059,46 +1310,62 @@ function buildMergedPrompt() {
   let text = baseObj ? baseObj.body.trim() : '';
   if (!text) return '';
 
-  // 1. 衣装引き継ぎ（【Poseの直前＝【Outfitの直後に差し込み）
   const outfitBlock = outfitKeep ? `【CRITICAL OUTFIT OVERRIDE (KEEP PREVIOUS OUTFIT):
-Completely IGNORE and OVERRIDE the 【Outfit】 instructions above. Instead, strictly copy and preserve the EXACT same outfit, colors, fabric textures, silhouette, and accessories worn by the subject in the IMMEDIATELY PRECEDING generated image in this chat. Keep her clothing 100% consistent with the immediately preceding image, while STILL strictly referencing her facial identity from the VERY FIRST IMAGE (image_0.png) only.】` : '';
+Completely IGNORE and OVERRIDE the 【Outfit】 instructions above. Instead, strictly copy and preserve the EXACT same outfit, colors, fabric textures, silhouette, and accessories worn by the subject in the IMMEDIATELY PRECEDING generated image in this chat. Keep her clothing consistent with the immediately preceding image, while STILL strictly referencing her facial identity from the VERY FIRST IMAGE (image_0.png) only.】` : '';
 
   const appearanceBlock = buildAppearanceBlock();
-  const prePoseBlocks = [outfitBlock, appearanceBlock].filter(Boolean).join('\n\n');
+  const prePoseBlocks = [outfitBlock, appearanceBlock].filter(Boolean).join('
+
+');
 
   if (prePoseBlocks) {
     const poseIdx = text.indexOf('【Pose');
     if (poseIdx !== -1) {
-      text = text.slice(0, poseIdx).trimEnd() + '\n\n' + prePoseBlocks + '\n\n' + text.slice(poseIdx);
+      text = text.slice(0, poseIdx).trimEnd() + '
+
+' + prePoseBlocks + '
+
+' + text.slice(poseIdx);
     } else {
-      text += '\n\n' + prePoseBlocks;
+      text += '
+
+' + prePoseBlocks;
     }
   }
 
-  // 2. 表情・ポーズ・アングル・画角オーバーライド（Completely preserveの直前）
   const dirBlock = buildDirectionBlock();
   const customObj = data.customs.find(x => x.id === document.getElementById('selCustom').value);
   const customBlock = customObj ? customObj.body.trim() : '';
-  const postPoseBlocks = [dirBlock, customBlock].filter(Boolean).join('\n\n');
+  const postPoseBlocks = [dirBlock, customBlock].filter(Boolean).join('
+
+');
 
   if (postPoseBlocks) {
     const compIdx = text.indexOf('Completely preserve');
     if (compIdx !== -1) {
-      text = text.slice(0, compIdx).trimEnd() + '\n\n' + postPoseBlocks + '\n\n' + text.slice(compIdx);
+      text = text.slice(0, compIdx).trimEnd() + '
+
+' + postPoseBlocks + '
+
+' + text.slice(compIdx);
     } else {
-      text += '\n\n' + postPoseBlocks;
+      text += '
+
+' + postPoseBlocks;
     }
   }
 
-  // 3. 末尾メモ
   const extra = document.getElementById('extraNote').value.trim();
-  if (extra) text += '\n\n' + extra;
+  if (extra) text += '
+
+' + extra;
 
   return text;
 }
 
 function updatePreview() {
   updateBadgesAndStates();
+  updateAutoPresetInput();
   const merged = buildMergedPrompt();
   document.getElementById('previewBox').textContent = merged;
   document.getElementById('charCount').textContent = merged.length + ' 文字';
@@ -1371,6 +1638,14 @@ function applyImportedObject(parsed, mode) {
         });
       }
     });
+    if (Array.isArray(parsed.presets)) {
+      parsed.presets.forEach(p => {
+        if (!p || !p.name || !p.state) return;
+        const idx = data.presets.findIndex(x => x.name === p.name);
+        if (idx !== -1) { data.presets[idx].state = p.state; updated++; }
+        else { data.presets.push({ id: p.id || ('p_' + Date.now() + '_' + Math.random().toString(36).slice(2,5)), name: p.name, state: p.state }); added++; }
+      });
+    }
     saveData();
     populateSelects();
     showToast(`一括追加完了（新規${added} / 更新${updated}）`);
