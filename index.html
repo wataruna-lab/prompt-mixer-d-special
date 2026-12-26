@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#121212">
-<title>Prompt Mixer v5.2</title>
+<title>Prompt Mixer v5.4</title>
 <style>
   :root {
     --bg: #121212;
@@ -285,7 +285,7 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.2</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.4</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -365,7 +365,23 @@
         <button id="currentFavBtn" class="fav-toggle-btn" onclick="toggleCurrentBaseFav()" title="お気に入り登録/解除">☆</button>
       </div>
       <div id="twoShotBanner" class="twoshot-banner">
-        👫 <strong>ツーショット追従モード作動中</strong>：髪型・メイク・ツヤ肌・眼鏡・仕草は<strong>女性（2枚目）のみ</strong>に適用され、男性（1枚目・薄ヒゲ維持）はポーズ・表情に自動追従します。
+        <div>👫 <strong>ツーショット追従モード作動中</strong>：見た目・仕草は<strong>女性（2枚目）のみ</strong>適用、男性（1枚目・薄ヒゲ）は自動追従します。</div>
+        <div class="grid-2 mt-8">
+          <div>
+            <div class="label-row">
+              <label style="color:#e9d5ff;">🧍‍♂️ 男性の立ち位置</label>
+              <button class="lock-btn" data-lock="malePos" onclick="toggleLock('malePos')">🔓</button>
+            </div>
+            <select id="optMalePos" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
+          </div>
+          <div>
+            <div class="label-row">
+              <label style="color:#e9d5ff;">👀 男性の目線</label>
+              <button class="lock-btn" data-lock="maleGaze" onclick="toggleLock('maleGaze')">🔓</button>
+            </div>
+            <select id="optMaleGaze" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
+          </div>
+        </div>
       </div>
 
       <div class="mt-12">
@@ -848,25 +864,77 @@ const FRAMES = [
 ];
 
 
-// ==================== ツーショット自動追従マップ（v5.2） ====================
+// ==================== ツーショット自動追従マップ（v5.4・常時密着仕様） ====================
+const MALE_POSITIONS = [
+  { val: '', label: 'お任せ（ベース / 自動追従）', short: '', prompt: '' },
+  { val: 'beside', label: '真横に寄り添う（王道）', short: '男:横並び', prompt: 'Position Subject 1 (Man) closely side-by-side right next to Subject 2 (Woman) with their shoulders and sides gently touching in a warm, intimate, balanced couple composition (strictly NO awkward gap between them).' },
+  { val: 'behind_hug', label: '半歩後ろに寄り添う（肩・腰抱き）', short: '男:半歩後ろ', prompt: 'Position Subject 1 (Man) intimately half a step behind Subject 2 (Woman) with their bodies closely pressed together, gently wrapping his arm or resting his hands around her shoulders/waist with his head leaning near hers from behind—creating warm front-to-back depth while staying physically close.' },
+  { val: 'behind_step', label: '斜め後ろに密着（前後奥行き）', short: '男:斜め後ろ密着', prompt: 'Position Subject 2 (Woman) slightly in front while Subject 1 (Man) stands closely tucked right behind her shoulder (slightly offset to one side with their shoulders/sides gently touching, strictly NO distant gap between them), leaning in lightly with a hand near her shoulder or waist to create cinematic front-to-back depth. CRITICAL: Keep Subject 1 clearly visible, well-lit, and in sharp recognizable focus so his facial identity from image_0.png stays unmistakable.' }
+];
+
+const MALE_GAZES = [
+  { val: '', label: 'お任せ（自動追従）', short: '', prompt: '' },
+  { val: 'camera_smile', label: 'カメラ目線で優しく微笑む', short: '男:カメラ笑顔', prompt: 'Subject 1 (Man) looks directly at the camera with a warm, relaxed, affectionate smile (he does NOT imitate any cute/playful facial expression she makes).' },
+  { val: 'look_at_her', label: '女性の方を優しく見つめる', short: '男:彼女見つめ', prompt: 'Instead of looking at the camera, Subject 1 (Man) turns his head slightly toward Subject 2 (Woman) and gazes at her warmly and affectionately with a gentle fond smile. CRITICAL LIKENESS GUARD: Angle his face at a flattering three-quarter view (around 35–45 degrees, strictly NOT a flat 90-degree side profile) so his eyes, nose, and exact likeness from image_0.png remain clearly recognizable.' },
+  { val: 'look_at_her_laugh', label: '女性を見て楽しそうに笑う', short: '男:彼女見て笑う', prompt: 'Instead of looking at the lens, Subject 1 (Man) looks over toward Subject 2 (Woman) with a genuine, happy, relaxed smile/laugh as if sharing a candid joyful moment. CRITICAL LIKENESS GUARD: Keep his face angled at a natural three-quarter view (strictly NOT a flat 90-degree side profile) so his facial identity from image_0.png stays completely clear.' },
+  { val: 'cool_camera', label: '落ち着いた大人クール目線', short: '男:クール目線', prompt: 'Subject 1 (Man) looks calmly toward the camera with a poised, relaxed, understated adult smile.' }
+];
+
 const TWO_SHOT_POSES = {
-  contrapposto: 'Subject 2 (Woman) stands gracefully in an elegant contrapposto pose, while Subject 1 (Man) stands closely right beside her (or half a step behind) with one arm resting lightly and naturally around her shoulder or waist.',
-  look_back: 'Both Subject 1 (Man) and Subject 2 (Woman) are walking slightly staggered hand-in-hand and turn their heads and upper bodies back over their shoulders together toward the camera with warm smiles.',
-  sitting_crossed: 'Subject 2 (Woman) sits gracefully on an appropriate seat/bench/sofa with legs neatly crossed, while Subject 1 (Man) sits closely right beside her leaning slightly in so their shoulders touch naturally.',
-  crouching: 'Subject 2 (Woman) crouches or squats playfully down low with knees neatly together looking up at the camera, while Subject 1 (Man) crouches or kneels naturally right beside her to match her eye level closely in the frame.',
-  head_rest: 'Subject 2 (Woman) is seated comfortably resting her cheek or chin gently on her hand (head rest), while Subject 1 (Man) sits closely right beside her (or leaning in warmly next to her) smiling naturally at the camera.',
-  lean_forward: 'Subject 2 (Woman) leans playfully forward toward the camera, while Subject 1 (Man) leans in closely right beside her with heads tilted near each other so both stay balanced and prominent in the frame.',
-  stretch: 'Subject 2 (Woman) stretches gracefully with both arms raised overhead in a refreshing candid stretch, while Subject 1 (Man) stands or sits relaxed right beside her smiling warmly.',
-  reclining: 'Subject 2 (Woman) relaxes comfortably reclined (on bed, sofa, rug, or soft snow), while Subject 1 (Man) lounges or lies closely right beside her leaning in warmly for an affectionate couple shot.',
-  hug_knees: 'Subject 2 (Woman) sits cozily hugging her own knees neatly together, while Subject 1 (Man) sits relaxed right beside her with an arm resting behind her or shoulders gently touching.'
+  contrapposto: 'Subject 2 (Woman) stands gracefully in an elegant contrapposto pose, while Subject 1 (Man) stands closely right beside her with their shoulders touching and one arm resting lightly and naturally around her shoulder or waist.',
+  look_back: 'Both Subject 1 (Man) and Subject 2 (Woman) are walking closely together hand-in-hand (slightly staggered in depth with shoulders close) and turn their heads and upper bodies back over their shoulders together toward the camera with warm smiles.',
+  sitting_crossed: 'Subject 2 (Woman) sits gracefully on an appropriate seat/bench/sofa with legs neatly crossed, while Subject 1 (Man) sits closely right beside her leaning slightly in so their shoulders and sides touch naturally.',
+  crouching: 'Subject 2 (Woman) crouches or squats playfully down low with knees neatly together looking up at the camera, while Subject 1 (Man) crouches or kneels closely right beside her with shoulders touching to match her eye level in the frame.',
+  head_rest: 'Subject 2 (Woman) is seated comfortably resting her cheek or chin gently on her hand (head rest), while Subject 1 (Man) sits closely right beside her leaning in warmly so their shoulders touch.',
+  lean_forward: 'Subject 2 (Woman) leans playfully forward toward the camera, while Subject 1 (Man) leans in closely right beside her with shoulders touching and heads tilted near each other so both stay balanced and prominent in the frame.',
+  stretch: 'Subject 2 (Woman) stretches gracefully with both arms raised overhead in a refreshing candid stretch, while Subject 1 (Man) stands or sits closely right beside her leaning warmly near her.',
+  reclining: 'Subject 2 (Woman) relaxes comfortably reclined (on bed, sofa, rug, or soft snow), while Subject 1 (Man) lounges or lies closely snuggled right beside her for an affectionate couple shot.',
+  hug_knees: 'Subject 2 (Woman) sits cozily hugging her own knees neatly together, while Subject 1 (Man) sits closely right beside her with his arm resting warmly around/behind her and shoulders touching.'
+};
+
+const TWO_SHOT_POSES_BEHIND_HUG = {
+  contrapposto: 'Subject 2 (Woman) stands gracefully in a contrapposto pose in front, while Subject 1 (Man) stands intimately half a step behind her with their bodies closely pressed together and his arms wrapped gently around her shoulders or waist.',
+  look_back: 'Subject 2 (Woman) steps slightly ahead and turns back over her shoulder toward the camera, while Subject 1 (Man) stands closely tucked half a step behind her with a hand resting warmly on her shoulder/waist.',
+  sitting_crossed: 'Subject 2 (Woman) sits gracefully with legs crossed, while Subject 1 (Man) leans closely right behind her shoulder/chair back with his hands resting warmly near her shoulders.',
+  crouching: 'Subject 2 (Woman) crouches playfully down low in front, while Subject 1 (Man) kneels or crouches intimately right behind her, resting his hands gently on her shoulders with heads close.',
+  head_rest: 'Subject 2 (Woman) sits resting her cheek gently on her hand (head rest), while Subject 1 (Man) leans in closely right behind her shoulder in an affectionate snuggled couple pose.',
+  lean_forward: 'Subject 2 (Woman) leans playfully forward toward the camera in front, while Subject 1 (Man) leans forward closely tucked right behind her shoulder so both faces stay close and balanced in frame.',
+  stretch: 'Subject 2 (Woman) stretches her arms up gracefully in front, while Subject 1 (Man) stands intimately half a step behind her resting a hand lightly on her waist.',
+  reclining: 'Subject 2 (Woman) lounges comfortably leaning back against him, while Subject 1 (Man) sits or reclines right behind her holding her warmly from behind.',
+  hug_knees: 'Subject 2 (Woman) sits hugging her knees neatly in front, while Subject 1 (Man) sits closely right behind her wrapping an arm warmly around her shoulders.'
+};
+
+const TWO_SHOT_POSES_BEHIND_DEPTH = {
+  contrapposto: 'Subject 2 (Woman) stands in an elegant contrapposto pose slightly in front, while Subject 1 (Man) stands closely tucked right behind her shoulder (offset slightly to one side so their shoulders gently touch) adding warm front-to-back depth.',
+  look_back: 'Subject 2 (Woman) walks closely ahead turning back over her shoulder toward the camera, while Subject 1 (Man) stays closely tucked right behind her holding her hand or resting a hand lightly on her waist as he looks along.',
+  sitting_crossed: 'Subject 2 (Woman) sits gracefully with legs crossed slightly angled forward, while Subject 1 (Man) sits or leans closely tucked right behind her shoulder with bodies close together.',
+  crouching: 'Subject 2 (Woman) crouches playfully slightly in front looking up at the camera, while Subject 1 (Man) crouches or kneels closely tucked just behind her shoulder so they stay physically close with natural front-to-back depth.',
+  head_rest: 'Subject 2 (Woman) sits slightly in front resting her cheek on her hand (head rest), while Subject 1 (Man) leans closely right behind her shoulder keeping their heads and bodies close together.',
+  lean_forward: 'Subject 2 (Woman) leans playfully toward the camera slightly in front, while Subject 1 (Man) leans closely tucked right behind her shoulder offset to one side so both faces remain close and clearly visible.',
+  stretch: 'Subject 2 (Woman) stretches her arms up refreshingly slightly in front, while Subject 1 (Man) stands closely tucked right behind her shoulder smiling warmly.',
+  reclining: 'Subject 2 (Woman) relaxes reclined slightly in front, while Subject 1 (Man) lounges closely snuggled right behind her shoulder with their bodies close together.',
+  hug_knees: 'Subject 2 (Woman) sits hugging her knees neatly slightly in front, while Subject 1 (Man) sits closely snuggled right behind her shoulder with an arm resting gently near her.'
 };
 
 const TWO_SHOT_FRAMES = {
   closeup: 'Intimate close-up two-shot framing with BOTH faces tilted closely cheek-to-cheek so both Subject 1 (Man) and Subject 2 (Woman) fit prominently, clearly, and completely inside the frame (strictly NO cropping either person out).',
-  bustup: 'Clean upper-body (bust-up) two-shot portrait framing keeping BOTH Subject 1 (Man) and Subject 2 (Woman) clearly visible, balanced, and prominent in the foreground.',
-  cowboy: 'Flattering cowboy-shot (mid-thigh up) two-shot framing keeping BOTH Subject 1 (Man) and Subject 2 (Woman) prominently framed side-by-side/closely together.',
-  fullbody: 'Tight full-body two-shot portrait framing both Subject 1 (Man) and Subject 2 (Woman) prominently from head to toe—strictly NO distant wide shots.'
+  closeup_depth: 'Close-up depth-layered two-shot framing with Subject 2 (Woman) in front and Subject 1 (Man) tucked closely right behind her shoulder cheek-near-cheek so BOTH faces are large, sharp, and completely inside the frame (strictly NO cropping either person out).',
+  bustup: 'Clean upper-body (bust-up) two-shot portrait framing keeping BOTH Subject 1 (Man) and Subject 2 (Woman) closely snuggled, clearly visible, and prominent in the foreground.',
+  cowboy: 'Flattering cowboy-shot (mid-thigh up) two-shot framing keeping BOTH Subject 1 (Man) and Subject 2 (Woman) prominently framed closely together with natural depth.',
+  fullbody: 'Tight full-body two-shot portrait framing both Subject 1 (Man) and Subject 2 (Woman) closely together from head to toe—strictly NO distant wide shots.'
 };
+
+function buildTwoShotPosePrompt(poseVal, malePosVal) {
+  if (malePosVal === 'behind_hug' && TWO_SHOT_POSES_BEHIND_HUG[poseVal]) {
+    return TWO_SHOT_POSES_BEHIND_HUG[poseVal];
+  }
+  if (malePosVal === 'behind_step' && TWO_SHOT_POSES_BEHIND_DEPTH[poseVal]) {
+    return TWO_SHOT_POSES_BEHIND_DEPTH[poseVal];
+  }
+  if (TWO_SHOT_POSES[poseVal]) return TWO_SHOT_POSES[poseVal];
+  const raw = findPrompt(POSES, poseVal);
+  return `Subject 2 (Woman): ${raw} Meanwhile, Subject 1 (Man) stays physically close right beside or tucked just behind her shoulder so both harmonize seamlessly in an affectionate couple shot.`;
+}
 
 function getTwoShotMaleReaction(exprVal) {
   if (exprVal === 'ennui' || exprVal === 'alluring_glance') {
@@ -876,9 +944,9 @@ function getTwoShotMaleReaction(exprVal) {
     return 'Subject 1 (Man) stays completely natural right beside her, looking warmly toward the camera or glancing affectionately toward her with a soft relaxed smile.';
   }
   if (exprVal === 'sleepy_soft') {
-    return 'Subject 1 (Man) relaxes warmly beside her with a gentle, soft, cozy smile at the camera.';
+    return 'Subject 1 (Man) relaxes warmly beside her with a gentle, soft, cozy smile.';
   }
-  return 'Subject 1 (Man) does NOT imitate her cute/playful facial expression; instead he looks naturally and affectionately toward the camera with a warm, relaxed, genuine smile right beside her.';
+  return 'Subject 1 (Man) does NOT imitate her cute/playful facial expression; instead he maintains a warm, relaxed, genuine smile right beside her.';
 }
 
 function isTwoShotBase(baseObj) {
@@ -1017,6 +1085,8 @@ function initStaticOptions() {
   fillStaticSelect('optGesture', GESTURES);
   fillStaticSelect('optAngle', ANGLES);
   fillStaticSelect('optFrame', FRAMES);
+  fillStaticSelect('optMalePos', MALE_POSITIONS);
+  fillStaticSelect('optMaleGaze', MALE_GAZES);
 }
 
 function toggleOutfitKeep() {
@@ -1281,6 +1351,33 @@ function runGacha(includeScene) {
     }
   }
 
+  // 7.5 ツーショット専用：男性の立ち位置＆目線ガチャ（常時密着・後ろ寄り添い・彼女見つめを含む）
+  if (twoShot) {
+    if (!locks.malePos) {
+      if (Math.random() < 0.88) {
+        document.getElementById('optMalePos').value = pickWeighted([
+          { val: 'beside', w: 38 },
+          { val: 'behind_hug', w: 34 },
+          { val: 'behind_step', w: 28 }
+        ]);
+      } else {
+        document.getElementById('optMalePos').value = '';
+      }
+    }
+    if (!locks.maleGaze) {
+      if (Math.random() < 0.88) {
+        document.getElementById('optMaleGaze').value = pickWeighted([
+          { val: 'camera_smile', w: 40 },
+          { val: 'look_at_her', w: 34 },
+          { val: 'look_at_her_laugh', w: 16 },
+          { val: 'cool_camera', w: 10 }
+        ]);
+      } else {
+        document.getElementById('optMaleGaze').value = '';
+      }
+    }
+  }
+
   // 8. 画角・ポーズ・アングル（矛盾回避つき）
   if (!locks.frame) {
     if (Math.random() < cfg.frameProb) {
@@ -1390,6 +1487,12 @@ function buildAutoPresetName() {
   if (ag) parts.push(ag);
   const fr = findShort(FRAMES, document.getElementById('optFrame').value);
   if (fr) parts.push(fr);
+  if (isTwoShotBase(getCurrentBaseObj())) {
+    const mp = findShort(MALE_POSITIONS, document.getElementById('optMalePos').value);
+    if (mp) parts.push(mp);
+    const mg = findShort(MALE_GAZES, document.getElementById('optMaleGaze').value);
+    if (mg) parts.push(mg);
+  }
   if (outfitKeep) parts.push('衣装継続');
 
   if (parts.length === 0) {
@@ -1424,6 +1527,8 @@ function getCurrentPresetState() {
     optGesture: document.getElementById('optGesture').value,
     optAngle: document.getElementById('optAngle').value,
     optFrame: document.getElementById('optFrame').value,
+    optMalePos: document.getElementById('optMalePos').value,
+    optMaleGaze: document.getElementById('optMaleGaze').value,
     selCustom: document.getElementById('selCustom').value,
     extraNote: document.getElementById('extraNote').value.trim()
   };
@@ -1457,7 +1562,7 @@ function applyPreset(id) {
   document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
   document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','selCustom'].forEach(k => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optMalePos','optMaleGaze','selCustom'].forEach(k => {
     const el = document.getElementById(k);
     if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
       el.value = s[k];
@@ -1518,7 +1623,7 @@ function resetAllOptions() {
   document.getElementById('outfitKeepToggle').classList.remove('on');
   document.getElementById('outfitKeepPill').textContent = 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optTime','optExpr','optPose','optGesture','optAngle','optFrame','selCustom'].forEach(id => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optMalePos','optMaleGaze','selCustom'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('extraNote').value = '';
@@ -1814,6 +1919,8 @@ function buildDirectionBlock(isTwoShot) {
   const gestVal = document.getElementById('optGesture').value;
   const angleVal = document.getElementById('optAngle').value;
   const frameVal = document.getElementById('optFrame').value;
+  const malePosVal = document.getElementById('optMalePos').value;
+  const maleGazeVal = document.getElementById('optMaleGaze').value;
 
   const tm = findPrompt(TIMES_OF_DAY, tmVal);
   const expr = findPrompt(EXPRESSIONS, exprVal);
@@ -1821,23 +1928,33 @@ function buildDirectionBlock(isTwoShot) {
   const gest = findPrompt(GESTURES, gestVal);
   const angle = findPrompt(ANGLES, angleVal);
   const frame = findPrompt(FRAMES, frameVal);
+  const malePos = findPrompt(MALE_POSITIONS, malePosVal);
+  const maleGaze = findPrompt(MALE_GAZES, maleGazeVal);
 
   if (isTwoShot) {
     if (tm) {
       lines.push('- TIME OF DAY & LIGHTING OVERRIDE (Both Subjects): ' + tm.replace(/her face/gi, 'BOTH faces'));
     }
-    if (expr) {
+    if (malePos) {
+      lines.push('- CRITICAL COUPLE POSITIONING & DEPTH OVERRIDE (Subject 1 Man Placement): ' + malePos);
+    }
+    if (expr && maleGaze) {
+      lines.push(`- CRITICAL EXPRESSION & GAZE OVERRIDE (Woman + Custom Male Gaze): Apply to Subject 2 (Woman): ${expr} Meanwhile, ${maleGaze}`);
+    } else if (expr) {
       lines.push(`- CRITICAL EXPRESSION OVERRIDE (Woman-Led + Natural Male Follow): Apply to Subject 2 (Woman): ${expr} Meanwhile, ${getTwoShotMaleReaction(exprVal)}`);
+    } else if (maleGaze) {
+      lines.push(`- CRITICAL MALE GAZE & REACTION OVERRIDE: Keep Subject 2 (Woman) smiling warmly as in the base prompt, while for Subject 1 (Man): ${maleGaze}`);
     }
     if (pose) {
-      const couplePose = TWO_SHOT_POSES[poseVal] || (`Subject 2 (Woman): ${pose} Meanwhile, Subject 1 (Man) naturally adapts his height, posture, and warm proximity right beside her so both stay seamlessly integrated in an authentic couple shot.`);
+      const couplePose = buildTwoShotPosePrompt(poseVal, malePosVal);
       lines.push('- CRITICAL COUPLE POSE OVERRIDE (Woman-Led + Natural Male Follow): ' + couplePose);
     }
     if (gest) {
       if (gestVal === 'bare_relaxed') {
         lines.push('- HAND GESTURE OVERRIDE (Both Subjects): Both keep their hands completely relaxed and natural with zero forced gestures.');
       } else {
-        lines.push(`- HAND GESTURE OVERRIDE (Subject 2 Woman ONLY): Subject 2 (Woman) performs this gesture: ${gest} Meanwhile, Subject 1 (Man) keeps his hands completely natural and masculine (gently around her shoulder/waist, holding her free hand, resting casually, or in his pocket—do NOT mirror her cute hand gesture).`);
+        const maleHandNote = 'gently around her shoulder or waist, holding her free hand, resting lightly on her arm, or casually in his pocket—do NOT mirror her cute hand gesture';
+        lines.push(`- HAND GESTURE OVERRIDE (Subject 2 Woman ONLY): Subject 2 (Woman) performs this gesture: ${gest} Meanwhile, Subject 1 (Man) keeps his hands completely natural and masculine (${maleHandNote}).`);
       }
     }
     if (angle) {
@@ -1847,13 +1964,16 @@ function buildDirectionBlock(isTwoShot) {
       lines.push('- CRITICAL CAMERA ANGLE OVERRIDE (Both Subjects Clearly Framed): ' + coupleAngle);
     }
     if (frame) {
-      const coupleFrame = TWO_SHOT_FRAMES[frameVal] || frame;
+      const isDepthBehind = (malePosVal === 'behind_step' || malePosVal === 'behind_hug');
+      const coupleFrame = (frameVal === 'closeup' && isDepthBehind)
+        ? TWO_SHOT_FRAMES.closeup_depth
+        : (TWO_SHOT_FRAMES[frameVal] || frame);
       lines.push('- CRITICAL TWO-SHOT FRAMING OVERRIDE (Keep BOTH People Fully in Frame): ' + coupleFrame);
     }
 
     if (lines.length === 0) return '';
     return `【CRITICAL TWO-SHOT DIRECTION OVERRIDE (Woman-Led Styling + Automatic Natural Male Follow):
-Override any conflicting time-of-day, expression, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these cohesive couple directions. Always keep BOTH Subject 1 (Man, image_0.png) and Subject 2 (Woman, image_1.png) clearly visible, well-proportioned, and naturally connected in the same frame:
+Override any conflicting time-of-day, positioning, expression, gaze, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these cohesive couple directions. Always keep BOTH Subject 1 (Man, image_0.png) and Subject 2 (Woman, image_1.png) clearly visible, well-proportioned, and naturally connected in the same frame:
 ${lines.join('\n')}】`;
   }
 
