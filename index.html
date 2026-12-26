@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#121212">
-<title>Prompt Mixer v5.4</title>
+<title>Prompt Mixer v5.5</title>
 <style>
   :root {
     --bg: #121212;
@@ -285,7 +285,7 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.4</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.5</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -813,7 +813,8 @@ const EXPRESSIONS = [
   { val: 'wink', label: 'チャーミング・ウインク', short: 'ウインク', prompt: 'A cute, confident, playful wink with one eye closed and a charming bright smile directly at the camera.' },
   { val: 'alluring_glance', label: '流し目・色っぽい微笑み（大人っぽさ）', short: '流し目', prompt: 'A poised, subtly alluring sidelong glance toward the camera with half-lidded serene eyes and a soft, enigmatic closed-mouth smile.' },
   { val: 'sleepy_soft', label: '眠そう・とろーん顔（朝ホテル・自室向け）', short: '眠そう', prompt: 'A soft, relaxed, slightly sleepy and cozy expression with gentle dreamy eyes and relaxed lips, capturing an intimate quiet morning or late-night mood.' },
-  { val: 'pout_cute', label: 'ちょっとぷくっ・可愛くすね顔', short: 'ぷくっ', prompt: 'An adorable, playful mild pout—cheeks very slightly puffed and lips gently pursed in a cute teasing "hmph" expression while gazing up at the camera.' }
+  { val: 'pout_cute', label: 'ちょっとぷくっ・可愛くすね顔', short: 'ぷくっ', prompt: 'An adorable, playful mild pout—cheeks very slightly puffed and lips gently pursed in a cute teasing "hmph" expression while gazing up at the camera.' },
+  { val: 'reluctant_uneasy', label: 'ちょっと嫌そう・苦手顔（手動専用・ガチャ外）', short: 'ちょっと嫌そう', prompt: 'A subtle, candid mildly reluctant and slightly uncomfortable micro-expression—as if facing something she is mildly squeamish about or not great with. Her eyebrows are gently drawn together in slight hesitation, eyes slightly narrowed or glancing slightly askance with a mild reluctant "uhh, I am not great with this..." look, and lips subtly pressed together or pulled slightly to one side in an understated, natural wry grimace (wholly authentic, endearing, and subtle—strictly NOT angry, NOT harsh or exaggerated, and zero facial distortion).' }
 ];
 
 const POSES = [
@@ -945,6 +946,9 @@ function getTwoShotMaleReaction(exprVal) {
   }
   if (exprVal === 'sleepy_soft') {
     return 'Subject 1 (Man) relaxes warmly beside her with a gentle, soft, cozy smile.';
+  }
+  if (exprVal === 'reluctant_uneasy') {
+    return 'Subject 1 (Man) does NOT imitate her reluctant expression; instead he looks warmly and reassuringly relaxed right beside her with a gentle, slightly amused, affectionate smile.';
   }
   return 'Subject 1 (Man) does NOT imitate her cute/playful facial expression; instead he maintains a warm, relaxed, genuine smile right beside her.';
 }
@@ -1331,10 +1335,10 @@ function runGacha(includeScene) {
     setChipActive('glassesModeGroup', glassesMode);
   }
 
-  // 6. 表情（random_1_4のみ除外、てへぺろも含めて抽選）
+  // 6. 表情（random_1_4・手動専用のちょっと嫌そう顔は除外、てへぺろは含めて抽選）
   if (!locks.expr) {
     if (Math.random() < cfg.exprProb) {
-      const pool = EXPRESSIONS.filter(x => x.val && x.val !== 'random_1_4');
+      const pool = EXPRESSIONS.filter(x => x.val && x.val !== 'random_1_4' && x.val !== 'reluctant_uneasy');
       document.getElementById('optExpr').value = pickRandom(pool).val;
     } else {
       document.getElementById('optExpr').value = '';
