@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v5.6</title>
+<title>Prompt Mixer v5.7</title>
 <style>
   :root {
     --bg: #121212;
@@ -291,7 +291,7 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.6 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.7 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -388,6 +388,14 @@
             <select id="optMaleGaze" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
           </div>
         </div>
+      </div>
+
+      <div class="mt-12">
+        <div class="label-row">
+          <label>📱 撮影スタイル（シングル＆ツーショット共通 / 自撮り切替）</label>
+          <button class="lock-btn" data-lock="shotStyle" onclick="toggleLock('shotStyle')">🔓</button>
+        </div>
+        <select id="optShotStyle" onchange="updatePreview()"></select>
       </div>
 
       <div class="mt-12">
@@ -872,6 +880,92 @@ const FRAMES = [
 ];
 
 
+
+// ==================== 撮影スタイル（自撮り・自撮り棒・鏡越し / v5.7） ====================
+const SHOT_STYLES = [
+  {
+    val: '',
+    labelSolo: '通常（お任せ・一眼ポートレート風）',
+    labelTwo: '通常（お任せ・他撮り風）',
+    shortSolo: '',
+    shortTwo: ''
+  },
+  {
+    val: 'selfie_main',
+    labelSolo: '📱 手持ち自撮り（定番・スマホ広角）',
+    labelTwo: '📱 男性手持ち自撮り（王道・スマホ広角）',
+    shortSolo: '手持ち自撮り',
+    shortTwo: '男手持ち自撮り'
+  },
+  {
+    val: 'selfie_sub',
+    labelSolo: '📱 近距離・上目遣い自撮り（インカメ風）',
+    labelTwo: '📱 女性手持ち自撮り（彼女カメラ風）',
+    shortSolo: '上目遣い自撮り',
+    shortTwo: '女手持ち自撮り'
+  },
+  {
+    val: 'selfie_stick',
+    labelSolo: '🤳 自撮り棒（少し引き・背景しっかり）',
+    labelTwo: '🤳 自撮り棒（少し引き・景色入り）',
+    shortSolo: '自撮り棒',
+    shortTwo: '自撮り棒'
+  },
+  {
+    val: 'mirror_selfie',
+    labelSolo: '🪞 鏡越しセルフィー（手動専用・ガチャ外）',
+    labelTwo: '🪞 鏡越しセルフィー（手動専用・ガチャ外）',
+    shortSolo: '鏡越し自撮り',
+    shortTwo: '鏡越し自撮り'
+  }
+];
+
+function buildShotStylePrompt(shotVal, isTwoShot) {
+  if (!shotVal) return '';
+  const smartphoneLens = 'Authentic candid modern flagship smartphone wide-angle photography (24–26mm equivalent focal length)—OVERRIDE studio DSLR shallow-bokeh styling with natural wide-angle smartphone perspective, slightly deeper depth of field so the surrounding location remains softly recognizable, subtle unposed handheld camera tilt, and genuine unretouched camera-roll realism.';
+  if (shotVal === 'selfie_main') {
+    if (isTwoShot) {
+      return `HANDHELD COUPLE SELFIE (TAKEN BY SUBJECT 1 MAN): ${smartphoneLens} Subject 1 (Man) extends one arm forward toward the lower/side edge of the frame holding the out-of-frame smartphone (strictly NO floating phone visible in frame—only his extending shoulder/arm leading toward the camera edge proves it is a genuine handheld selfie). Because he is slightly taller, the camera naturally captures them from a flattering slightly elevated wide-angle angle with Subject 2 (Woman) snuggled closely beside or slightly in front of him, both heads close together. Subject 2's hands remain completely free.`;
+    }
+    return `HANDHELD SMARTPHONE SELFIE (SOLO): ${smartphoneLens} Captured as a genuine private smartphone front-camera selfie taken by herself (like an authentic photo she just snapped and sent from out and about). One of her arms extends naturally forward toward the corner/edge of the frame holding the out-of-frame smartphone (strictly NO floating phone visible in frame—only her extending shoulder/arm leading to the camera edge). Flattering slightly elevated wide-angle angle with her free hand available for a natural gesture.`;
+  }
+  if (shotVal === 'selfie_sub') {
+    if (isTwoShot) {
+      return `HANDHELD COUPLE SELFIE (TAKEN BY SUBJECT 2 WOMAN — GIRLFRIEND-HELD CAMERA POV): ${smartphoneLens} Subject 2 (Woman) takes the selfie herself, extending one arm forward toward the frame edge holding the out-of-frame smartphone (strictly NO floating phone visible). She appears slightly closer in the foreground while Subject 1 (Man) leans closely right beside or tucked just behind her shoulder so both faces stay large, cozy, and well-balanced in the wide-angle frame. Keep her camera-holding hand out of frame; any gesture uses her free hand only.`;
+    }
+    return `CLOSE-UP UPWARD-GAZE SMARTPHONE SELFIE (SOLO): ${smartphoneLens} Intimate close-range smartphone front-camera selfie taken by herself from noticeably above eye level looking charmingly up into the lens. One arm extends upward toward the upper corner/edge of the frame holding the out-of-frame smartphone (strictly NO floating phone visible). Close face-and-shoulders wide-angle intimacy like a personal camera-roll snap.`;
+  }
+  if (shotVal === 'selfie_stick') {
+    if (isTwoShot) {
+      return `EXTENDED SELFIE-STICK COUPLE TRAVEL SELFIE: ${smartphoneLens} Captured from a slightly higher, further-out diagonal wide-angle selfie-stick distance (roughly 1–1.5 meters away), fitting both Subject 1 (Man) and Subject 2 (Woman) snuggled closely together from chest/waist/mid-thigh up while clearly showcasing the scenic background behind them. Subject 1's outer arm extends lightly toward the bottom corner/edge of the frame holding the grip (CRITICAL: keep the selfie-stick pole itself out of frame or cropped off cleanly at the very edge—strictly NO awkward floating metal rods or distorted sticks visible in the image).`;
+    }
+    return `EXTENDED SELFIE-STICK TRAVEL SELFIE (SOLO): ${smartphoneLens} Captured from a slightly elevated, further-out diagonal wide-angle selfie-stick distance (roughly 1–1.5 meters away), framing her from upper body to mid-thigh while clearly showing off the scenic location behind her. One arm extends lightly toward the bottom corner/edge of the frame holding the grip (CRITICAL: keep the selfie-stick pole itself out of frame or cropped off cleanly at the very edge—strictly NO awkward floating metal rods or distorted sticks visible in the image).`;
+  }
+  if (shotVal === 'mirror_selfie') {
+    if (isTwoShot) {
+      return `AUTHENTIC INDOOR COUPLE MIRROR SELFIE: ${smartphoneLens} Photographed through a clean indoor wall mirror, vanity mirror, or full-length mirror naturally suited to the room/venue. Both Subject 1 (Man) and Subject 2 (Woman) stand closely snuggled together in front of the mirror (side-by-side or affectionate back-hug) while one of them holds a sleek modern smartphone neatly in one hand near chest or waist level to snap their reflection. CRITICAL LIKENESS GUARD: Hold the smartphone well below both of their faces so it NEVER covers or blocks Subject 1's face (image_0.png) or Subject 2's face (image_1.png).`;
+    }
+    return `AUTHENTIC INDOOR MIRROR SELFIE (SOLO): ${smartphoneLens} Photographed through a clean indoor full-length mirror or vanity wall mirror naturally suited to the room/venue. She holds a sleek modern smartphone neatly in one hand around chest or waist level to snap her own outfit/portrait reflection. CRITICAL LIKENESS GUARD: Hold the smartphone clearly below her chin/chest level so it NEVER covers or blocks her eyes, nose, or lips—keeping her exact facial likeness from image_0.png 100% clear and unobstructed.`;
+  }
+  return '';
+}
+
+function isWomanHoldingCamera(shotVal, isTwoShot) {
+  if (!shotVal) return false;
+  if (!isTwoShot) return true; // Solo: woman always holds camera in all selfie modes
+  return shotVal === 'selfie_sub' || shotVal === 'mirror_selfie';
+}
+
+function syncShotStyleLabels(isTwoShot) {
+  const sel = document.getElementById('optShotStyle');
+  if (!sel) return;
+  SHOT_STYLES.forEach((item, idx) => {
+    if (sel.options[idx]) {
+      sel.options[idx].textContent = isTwoShot ? item.labelTwo : item.labelSolo;
+    }
+  });
+}
+
 // ==================== ツーショット自動追従マップ（v5.4・常時密着仕様） ====================
 const MALE_POSITIONS = [
   { val: '', label: 'お任せ（ベース / 自動追従）', short: '', prompt: '' },
@@ -1099,6 +1193,14 @@ function initStaticOptions() {
   fillStaticSelect('optFrame', FRAMES);
   fillStaticSelect('optMalePos', MALE_POSITIONS);
   fillStaticSelect('optMaleGaze', MALE_GAZES);
+  const selShot = document.getElementById('optShotStyle');
+  selShot.innerHTML = '';
+  SHOT_STYLES.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = item.val;
+    opt.textContent = item.labelSolo;
+    selShot.appendChild(opt);
+  });
 }
 
 function toggleOutfitKeep() {
@@ -1370,6 +1472,23 @@ function runGacha(includeScene) {
     }
   }
 
+  // 7.4 撮影スタイルガチャ（シングル＆ツーショット共通 / 約35%で自撮り系、鏡越しは手動専用で除外）
+  if (!locks.shotStyle) {
+    const selfieProb = gachaMode === 'mild' ? 0.28 : (gachaMode === 'wild' ? 0.42 : 0.35);
+    if (Math.random() < selfieProb) {
+      document.getElementById('optShotStyle').value = pickWeighted([
+        { val: 'selfie_main', w: 45 },
+        { val: 'selfie_sub', w: 25 },
+        { val: 'selfie_stick', w: 30 }
+      ]);
+    } else {
+      document.getElementById('optShotStyle').value = '';
+    }
+  }
+  const chosenShot = document.getElementById('optShotStyle').value;
+  const isHandheldSelfie = (chosenShot === 'selfie_main' || chosenShot === 'selfie_sub');
+  const isAnyFrontSelfie = (isHandheldSelfie || chosenShot === 'selfie_stick');
+
   // 7.5 ツーショット専用：男性の立ち位置＆目線ガチャ（常時密着・後ろ寄り添い・彼女見つめを含む）
   if (twoShot) {
     if (!locks.malePos) {
@@ -1397,15 +1516,25 @@ function runGacha(includeScene) {
     }
   }
 
-  // 8. 画角・ポーズ・アングル（矛盾回避つき）
+  // 8. 画角・ポーズ・アングル（撮影スタイルとの矛盾回避つき）
   if (!locks.frame) {
     if (Math.random() < cfg.frameProb) {
-      document.getElementById('optFrame').value = pickWeighted([
+      let frameWeights = [
         { val: 'closeup', w: 18 },
         { val: 'bustup', w: 34 },
         { val: 'cowboy', w: 30 },
         { val: 'fullbody', w: 18 }
-      ]);
+      ];
+      if (isHandheldSelfie) {
+        frameWeights = (!twoShot && chosenShot === 'selfie_sub')
+          ? [{ val: 'closeup', w: 58 }, { val: 'bustup', w: 42 }]
+          : [{ val: 'closeup', w: 38 }, { val: 'bustup', w: 62 }];
+      } else if (chosenShot === 'selfie_stick') {
+        frameWeights = [{ val: 'bustup', w: 48 }, { val: 'cowboy', w: 52 }];
+      } else if (chosenShot === 'mirror_selfie') {
+        frameWeights = [{ val: 'bustup', w: 25 }, { val: 'cowboy', w: 45 }, { val: 'fullbody', w: 30 }];
+      }
+      document.getElementById('optFrame').value = pickWeighted(frameWeights);
     } else {
       document.getElementById('optFrame').value = '';
     }
@@ -1416,10 +1545,15 @@ function runGacha(includeScene) {
     if (Math.random() < cfg.poseProb) {
       let pool = POSES.filter(x => x.val);
       if (!allowsReclining) pool = pool.filter(x => x.val !== 'reclining');
+      if (chosenShot === 'mirror_selfie') {
+        pool = pool.filter(x => ['contrapposto', 'lean_forward', 'look_back'].includes(x.val));
+      } else if (isHandheldSelfie) {
+        pool = pool.filter(x => !['stretch'].includes(x.val));
+      }
       if (chosenFrame === 'closeup') {
         pool = pool.filter(x => ['look_back', 'head_rest', 'lean_forward', 'contrapposto'].includes(x.val));
       }
-      document.getElementById('optPose').value = pickRandom(pool).val;
+      document.getElementById('optPose').value = pool.length > 0 ? pickRandom(pool).val : '';
     } else {
       document.getElementById('optPose').value = '';
     }
@@ -1429,23 +1563,34 @@ function runGacha(includeScene) {
   if (!locks.angle) {
     if (Math.random() < cfg.angleProb) {
       let pool = ANGLES.filter(x => x.val);
-      if (chosenPose && chosenPose !== 'look_back') {
+      if ((chosenPose && chosenPose !== 'look_back') || chosenShot) {
         pool = pool.filter(x => x.val !== 'ots');
       }
-      document.getElementById('optAngle').value = pickRandom(pool).val;
+      if (isAnyFrontSelfie) {
+        pool = pool.filter(x => x.val !== 'fg_bokeh');
+      }
+      if (chosenShot === 'mirror_selfie') {
+        pool = pool.filter(x => ['eye_level', 'three_quarter', 'dutch', 'pov'].includes(x.val));
+      } else if (chosenShot === 'selfie_sub' && !twoShot) {
+        pool = pool.filter(x => ['high', 'dutch', 'pov', 'three_quarter'].includes(x.val));
+      }
+      document.getElementById('optAngle').value = pool.length > 0 ? pickRandom(pool).val : '';
     } else {
       document.getElementById('optAngle').value = '';
     }
   }
 
-  // 9. 仕草（ベースの小物を活かすためほどよくベース任せを残す）
+  // 9. 仕草（片手がスマホで塞がる場合は両手仕草を自動除外）
   if (!locks.gesture) {
     if (Math.random() < cfg.gestureProb) {
       let pool = GESTURES.filter(x => x.val);
       if (chosenPose === 'head_rest' || chosenPose === 'hug_knees' || chosenPose === 'stretch') {
         pool = pool.filter(x => ['hair_tuck', 'peace_under_chin', 'bare_relaxed'].includes(x.val));
       }
-      document.getElementById('optGesture').value = pickRandom(pool).val;
+      if (isWomanHoldingCamera(chosenShot, twoShot)) {
+        pool = pool.filter(x => !['hand_heart_chest', 'frame_face', 'reach_hand'].includes(x.val));
+      }
+      document.getElementById('optGesture').value = pool.length > 0 ? pickRandom(pool).val : '';
     } else {
       document.getElementById('optGesture').value = '';
     }
@@ -1506,7 +1651,13 @@ function buildAutoPresetName() {
   if (ag) parts.push(ag);
   const fr = findShort(FRAMES, document.getElementById('optFrame').value);
   if (fr) parts.push(fr);
-  if (isTwoShotBase(getCurrentBaseObj())) {
+  const isTwo = isTwoShotBase(getCurrentBaseObj());
+  const shotObj = SHOT_STYLES.find(x => x.val === document.getElementById('optShotStyle').value);
+  if (shotObj) {
+    const sh = isTwo ? shotObj.shortTwo : shotObj.shortSolo;
+    if (sh) parts.push(sh);
+  }
+  if (isTwo) {
     const mp = findShort(MALE_POSITIONS, document.getElementById('optMalePos').value);
     if (mp) parts.push(mp);
     const mg = findShort(MALE_GAZES, document.getElementById('optMaleGaze').value);
@@ -1546,6 +1697,7 @@ function getCurrentPresetState() {
     optGesture: document.getElementById('optGesture').value,
     optAngle: document.getElementById('optAngle').value,
     optFrame: document.getElementById('optFrame').value,
+    optShotStyle: document.getElementById('optShotStyle').value,
     optMalePos: document.getElementById('optMalePos').value,
     optMaleGaze: document.getElementById('optMaleGaze').value,
     selCustom: document.getElementById('selCustom').value,
@@ -1581,7 +1733,7 @@ function applyPreset(id) {
   document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
   document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optMalePos','optMaleGaze','selCustom'].forEach(k => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
     const el = document.getElementById(k);
     if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
       el.value = s[k];
@@ -1642,7 +1794,7 @@ function resetAllOptions() {
   document.getElementById('outfitKeepToggle').classList.remove('on');
   document.getElementById('outfitKeepPill').textContent = 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optMalePos','optMaleGaze','selCustom'].forEach(id => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('extraNote').value = '';
@@ -1827,6 +1979,7 @@ function findPrompt(list, val) {
 
 function updateBadgesAndStates() {
   const twoShot = isTwoShotBase(getCurrentBaseObj());
+  syncShotStyleLabels(twoShot);
   const tsBanner = document.getElementById('twoShotBanner');
   if (tsBanner) tsBanner.style.display = twoShot ? 'block' : 'none';
 
@@ -1938,6 +2091,7 @@ function buildDirectionBlock(isTwoShot) {
   const gestVal = document.getElementById('optGesture').value;
   const angleVal = document.getElementById('optAngle').value;
   const frameVal = document.getElementById('optFrame').value;
+  const shotVal = document.getElementById('optShotStyle').value;
   const malePosVal = document.getElementById('optMalePos').value;
   const maleGazeVal = document.getElementById('optMaleGaze').value;
 
@@ -1947,10 +2101,32 @@ function buildDirectionBlock(isTwoShot) {
   const gest = findPrompt(GESTURES, gestVal);
   const angle = findPrompt(ANGLES, angleVal);
   const frame = findPrompt(FRAMES, frameVal);
+  const shotPrompt = buildShotStylePrompt(shotVal, isTwoShot);
   const malePos = findPrompt(MALE_POSITIONS, malePosVal);
   const maleGaze = findPrompt(MALE_GAZES, maleGazeVal);
 
+  const womanHoldsPhone = isWomanHoldingCamera(shotVal, isTwoShot);
+  const isHandheldSelfie = (shotVal === 'selfie_main' || shotVal === 'selfie_sub');
+
+  // 片手がスマホで塞がる場合、両手仕草を自然な片手仕草へ安全に補正
+  function adaptGestureForOneHand(gText, gVal) {
+    if (!womanHoldsPhone) return gText;
+    if (gVal === 'hand_heart_chest') {
+      return 'With her free hand (while her other hand holds the smartphone), making a cute finger-heart or gently resting her hand near her collarbone/cheek with a warm smile.';
+    }
+    if (gVal === 'frame_face') {
+      return 'With her free hand (while her other hand holds the smartphone), gently cupping or touching one cheek in an endearing pose.';
+    }
+    if (gVal === 'reach_hand') {
+      return 'With her free hand (while her other hand holds the smartphone), giving a cute small wave or playful peace sign toward the lens.';
+    }
+    return `${gText} (Perform naturally with her FREE hand only while her other hand holds the smartphone.)`;
+  }
+
   if (isTwoShot) {
+    if (shotPrompt) {
+      lines.push('- CRITICAL CAMERA & SHOOTING STYLE OVERRIDE: ' + shotPrompt);
+    }
     if (tm) {
       lines.push('- TIME OF DAY & LIGHTING OVERRIDE (Both Subjects): ' + tm.replace(/her face/gi, 'BOTH faces'));
     }
@@ -1970,32 +2146,43 @@ function buildDirectionBlock(isTwoShot) {
     }
     if (gest) {
       if (gestVal === 'bare_relaxed') {
-        lines.push('- HAND GESTURE OVERRIDE (Both Subjects): Both keep their hands completely relaxed and natural with zero forced gestures.');
+        lines.push('- HAND GESTURE OVERRIDE (Both Subjects): Both keep their free hands completely relaxed and natural with zero forced gestures.');
       } else {
-        const maleHandNote = 'gently around her shoulder or waist, holding her free hand, resting lightly on her arm, or casually in his pocket—do NOT mirror her cute hand gesture';
-        lines.push(`- HAND GESTURE OVERRIDE (Subject 2 Woman ONLY): Subject 2 (Woman) performs this gesture: ${gest} Meanwhile, Subject 1 (Man) keeps his hands completely natural and masculine (${maleHandNote}).`);
+        const adaptedGest = adaptGestureForOneHand(gest, gestVal);
+        const maleHandNote = (shotVal === 'selfie_main' || shotVal === 'selfie_stick')
+          ? 'his camera-holding hand extends toward the lens/edge while his other hand rests warmly around her shoulder or waist—do NOT mirror her cute hand gesture'
+          : 'gently around her shoulder or waist, holding her free hand, resting lightly on her arm, or casually in his pocket—do NOT mirror her cute hand gesture';
+        lines.push(`- HAND GESTURE OVERRIDE (Subject 2 Woman ONLY): Subject 2 (Woman) performs this gesture: ${adaptedGest} Meanwhile, Subject 1 (Man) keeps his hands completely natural and masculine (${maleHandNote}).`);
       }
     }
     if (angle) {
       const coupleAngle = angleVal === 'ots'
-        ? 'Over-the-shoulder perspective positioned behind both of them as they turn back together over their shoulders toward the lens.'
+        ? (shotVal
+            ? 'Angled candidly from a flattering three-quarter front-selfie perspective as both turn warmly toward the camera.'
+            : 'Over-the-shoulder perspective positioned behind both of them as they turn back together over their shoulders toward the lens.')
         : angle.replace(/\bher\b/gi, 'both of them');
       lines.push('- CRITICAL CAMERA ANGLE OVERRIDE (Both Subjects Clearly Framed): ' + coupleAngle);
     }
     if (frame) {
       const isDepthBehind = (malePosVal === 'behind_step' || malePosVal === 'behind_hug');
-      const coupleFrame = (frameVal === 'closeup' && isDepthBehind)
+      let coupleFrame = (frameVal === 'closeup' && isDepthBehind)
         ? TWO_SHOT_FRAMES.closeup_depth
         : (TWO_SHOT_FRAMES[frameVal] || frame);
+      if (isHandheldSelfie && (frameVal === 'fullbody' || frameVal === 'cowboy')) {
+        coupleFrame = 'Wide-angle handheld selfie bust-up to waist-up framing keeping BOTH Subject 1 (Man) and Subject 2 (Woman) naturally close and prominent at realistic arm-length distance.';
+      }
       lines.push('- CRITICAL TWO-SHOT FRAMING OVERRIDE (Keep BOTH People Fully in Frame): ' + coupleFrame);
     }
 
     if (lines.length === 0) return '';
     return `【CRITICAL TWO-SHOT DIRECTION OVERRIDE (Woman-Led Styling + Automatic Natural Male Follow):
-Override any conflicting time-of-day, positioning, expression, gaze, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these cohesive couple directions. Always keep BOTH Subject 1 (Man, image_0.png) and Subject 2 (Woman, image_1.png) clearly visible, well-proportioned, and naturally connected in the same frame:
+Override any conflicting shooting-style, time-of-day, positioning, expression, gaze, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these cohesive couple directions. Always keep BOTH Subject 1 (Man, image_0.png) and Subject 2 (Woman, image_1.png) clearly visible, well-proportioned, and naturally connected in the same frame:
 ${lines.join('\n')}】`;
   }
 
+  if (shotPrompt) {
+    lines.push('- CRITICAL CAMERA & SHOOTING STYLE OVERRIDE: ' + shotPrompt);
+  }
   if (tm) {
     lines.push('- TIME OF DAY & LIGHTING OVERRIDE: ' + tm);
   }
@@ -2006,18 +2193,25 @@ ${lines.join('\n')}】`;
     lines.push('- CRITICAL POSE OVERRIDE (Ignore random posture list above): ' + pose);
   }
   if (gest) {
-    lines.push('- HAND GESTURE OVERRIDE: ' + gest);
+    lines.push('- HAND GESTURE OVERRIDE: ' + adaptGestureForOneHand(gest, gestVal));
   }
   if (angle) {
-    lines.push('- CRITICAL CAMERA ANGLE OVERRIDE (Commit clearly to this angle): ' + angle);
+    const soloAngle = (angleVal === 'ots' && shotVal)
+      ? 'Flattering slightly angled front-selfie perspective turning slightly over her shoulder toward the lens.'
+      : angle;
+    lines.push('- CRITICAL CAMERA ANGLE OVERRIDE (Commit clearly to this angle): ' + soloAngle);
   }
   if (frame) {
-    lines.push('- CRITICAL FRAMING OVERRIDE: ' + frame);
+    let soloFrame = frame;
+    if (isHandheldSelfie && (frameVal === 'fullbody' || frameVal === 'cowboy')) {
+      soloFrame = 'Wide-angle handheld smartphone selfie bust-up framing at realistic arm-length distance (keeping her prominently framed).';
+    }
+    lines.push('- CRITICAL FRAMING OVERRIDE: ' + soloFrame);
   }
 
   if (lines.length === 0) return '';
-  return `【CRITICAL DIRECTION OVERRIDE (Time / Expression / Pose / Gesture / Camera):
-Override any conflicting time-of-day, expression, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these exact directions:
+  return `【CRITICAL DIRECTION OVERRIDE (Shooting Style / Time / Expression / Pose / Gesture / Camera):
+Override any conflicting shooting-style, time-of-day, expression, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these exact directions:
 ${lines.join('\n')}】`;
 }
 
@@ -2435,7 +2629,7 @@ function restoreUiState() {
       document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
       document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optMalePos','optMaleGaze','selCustom'].forEach(k => {
+      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
         const el = document.getElementById(k);
         if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
           el.value = s[k];
