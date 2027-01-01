@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v6.0</title>
+<title>Prompt Mixer v6.1</title>
 <style>
   :root {
     --bg: #121212;
@@ -351,7 +351,7 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.0 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.1 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -744,15 +744,17 @@
       </summary>
       <div class="acc-body">
         <div class="spice-toolbar">
-          <label style="margin-bottom:0; color:#f9a8d4;">✨ ワンタップ演出スパイス（ガチャ連動）</label>
+          <label style="margin-bottom:0; color:#f9a8d4;">✨ ワンタップ演出スパイス（項目ごとに🔒固定OK）</label>
           <div class="spice-mini-actions">
             <button class="btn-spice-roll" onclick="rerollSpice(true)">🎲 ちょい足し抽選</button>
             <button class="text-link-btn" onclick="clearSpice()">クリア</button>
-            <button class="lock-btn" data-lock="spice" onclick="toggleLock('spice')">🔓</button>
           </div>
         </div>
 
-        <label>🎞️ 写真テイスト（1つ選択）</label>
+        <div class="label-row">
+          <label>🎞️ 写真テイスト（1つ選択）</label>
+          <button class="lock-btn" data-lock="spiceTaste" onclick="toggleLock('spiceTaste')">🔓</button>
+        </div>
         <div class="chip-group" id="spiceTasteGroup">
           <div class="chip active" data-val="off">標準</div>
           <div class="chip" data-val="utsurun">📷 写ルンです風</div>
@@ -763,7 +765,10 @@
           <div class="chip" data-val="mono">🖤 モノクロ</div>
         </div>
 
-        <label class="mt-12">💨 空気感・エフェクト（複数ON可）</label>
+        <div class="label-row mt-12">
+          <label>💨 空気感・エフェクト（複数ON可）</label>
+          <button class="lock-btn" data-lock="spiceAir" onclick="toggleLock('spiceAir')">🔓</button>
+        </div>
         <div class="chip-group" id="spiceAirGroup">
           <div class="chip spice-air" data-val="wind">🌬️ 風で髪なびく</div>
           <div class="chip spice-air" data-val="bokeh">✨ 玉ボケ増量</div>
@@ -773,7 +778,10 @@
           <div class="chip spice-air" data-val="steam">🌫️ 湯気/白い吐息</div>
         </div>
 
-        <label class="mt-12">🥤 手元小物・プチ演出（1つ選択）</label>
+        <div class="label-row mt-12">
+          <label>🥤 手元小物・プチ演出（1つ選択）</label>
+          <button class="lock-btn" data-lock="spiceProp" onclick="toggleLock('spiceProp')">🔓</button>
+        </div>
         <div class="chip-group" id="spicePropGroup">
           <div class="chip spice-prop active" data-val="off">なし</div>
           <div class="chip spice-prop" data-val="cheers">🍺 乾杯グラス</div>
@@ -1743,18 +1751,24 @@ function rollSpiceNow(guaranteed) {
   // Taste pool
   let tastePool = SPICE_TASTES.filter(x => x.val !== 'off');
   if (isSelfie) tastePool = tastePool.filter(x => x.val !== 'cinema');
-  spiceTaste = (Math.random() < tasteProb && tastePool.length > 0) ? pickRandom(tastePool).val : 'off';
+  if (!locks.spiceTaste) {
+    spiceTaste = (Math.random() < tasteProb && tastePool.length > 0) ? pickRandom(tastePool).val : 'off';
+    setChipActive('spiceTasteGroup', spiceTaste);
+  }
 
   // Air pool (1 to 2 items)
   let airPool = SPICE_AIRS.slice();
   if (/ビーチ|浴衣|夏祭り|チア/.test(title)) {
     airPool = airPool.filter(x => x.val !== 'steam');
   }
-  spiceAirs = [];
-  if (Math.random() < airProb && airPool.length > 0) {
-    const count = (gachaMode === 'wild' || (guaranteed && Math.random() < 0.4)) ? (Math.random() < 0.5 ? 2 : 1) : 1;
-    const shuffled = airPool.slice().sort(() => Math.random() - 0.5);
-    spiceAirs = shuffled.slice(0, count).map(x => x.val);
+  if (!locks.spiceAir) {
+    spiceAirs = [];
+    if (Math.random() < airProb && airPool.length > 0) {
+      const count = (gachaMode === 'wild' || (guaranteed && Math.random() < 0.4)) ? (Math.random() < 0.5 ? 2 : 1) : 1;
+      const shuffled = airPool.slice().sort(() => Math.random() - 0.5);
+      spiceAirs = shuffled.slice(0, count).map(x => x.val);
+    }
+    setMultiChipsActive('spiceAirGroup', spiceAirs);
   }
 
   // Prop pool
@@ -1768,19 +1782,44 @@ function rollSpiceNow(guaranteed) {
   if (isSelfie || shotVal === 'mirror_selfie') {
     propPool = propPool.filter(x => x.val !== 'phone_peek');
   }
-  spiceProp = (Math.random() < propProb && propPool.length > 0) ? pickRandom(propPool).val : 'off';
-
-  // If guaranteed (manual button), ensure at least 1 spice is active
-  if (guaranteed && spiceTaste === 'off' && spiceAirs.length === 0 && spiceProp === 'off') {
-    spiceAirs = [pickRandom(airPool).val];
+  if (!locks.spiceProp) {
+    spiceProp = (Math.random() < propProb && propPool.length > 0) ? pickRandom(propPool).val : 'off';
+    setChipActive('spicePropGroup', spiceProp);
   }
 
-  setChipActive('spiceTasteGroup', spiceTaste);
-  setMultiChipsActive('spiceAirGroup', spiceAirs);
-  setChipActive('spicePropGroup', spiceProp);
+  // 手動「🎲 ちょい足し抽選」時：未ロック枠がすべて空なら、未ロック枠のどれか1つを確実に当選させる
+  if (guaranteed) {
+    const unlockedHit =
+      (!locks.spiceTaste && spiceTaste !== 'off') ||
+      (!locks.spiceAir && spiceAirs.length > 0) ||
+      (!locks.spiceProp && spiceProp !== 'off');
+    if (!unlockedHit) {
+      const candidates = [];
+      if (!locks.spiceAir && airPool.length > 0) candidates.push('air');
+      if (!locks.spiceTaste && tastePool.length > 0) candidates.push('taste');
+      if (!locks.spiceProp && propPool.length > 0) candidates.push('prop');
+      if (candidates.length > 0) {
+        const pick = pickRandom(candidates);
+        if (pick === 'air') {
+          spiceAirs = [pickRandom(airPool).val];
+          setMultiChipsActive('spiceAirGroup', spiceAirs);
+        } else if (pick === 'taste') {
+          spiceTaste = pickRandom(tastePool).val;
+          setChipActive('spiceTasteGroup', spiceTaste);
+        } else if (pick === 'prop') {
+          spiceProp = pickRandom(propPool).val;
+          setChipActive('spicePropGroup', spiceProp);
+        }
+      }
+    }
+  }
 }
 
 function rerollSpice(toast) {
+  if (locks.spiceTaste && locks.spiceAir && locks.spiceProp) {
+    if (toast) showToast('✨ ちょい足しは3項目とも🔒固定中です');
+    return;
+  }
   rollSpiceNow(true);
   presetNameManual = false;
   updatePreview();
@@ -1791,7 +1830,7 @@ function rerollSpice(toast) {
     spiceAirs.forEach(a => { const o = SPICE_AIRS.find(x => x.val === a); if (o) tags.push(o.short); });
     const pObj = SPICE_PROPS.find(x => x.val === spiceProp);
     if (pObj && pObj.short) tags.push(pObj.short);
-    showToast(`✨ ちょい足し抽選：${tags.join(' × ')}`);
+    showToast(tags.length ? `✨ ちょい足し抽選：${tags.join(' × ')}` : '✨ ちょい足し抽選完了');
   }
 }
 
@@ -2187,10 +2226,8 @@ function runGacha(includeScene) {
     }
   }
 
-  // 10. ひとことちょい足しスパイス（ロック中は維持）
-  if (!locks.spice) {
-    rollSpiceNow(false);
-  }
+  // 10. ひとことちょい足しスパイス（写真テイスト・空気感・手元小物を個別ロック対応で抽選）
+  rollSpiceNow(false);
 
   presetNameManual = false;
   updatePreview();
@@ -3716,7 +3753,14 @@ function restoreUiState() {
     if (saved.locks && typeof saved.locks === 'object') {
       locks = {};
       Object.keys(saved.locks).forEach(k => {
-        if (saved.locks[k]) locks[k] = true;
+        if (!saved.locks[k]) return;
+        if (k === 'spice') {
+          locks.spiceTaste = true;
+          locks.spiceAir = true;
+          locks.spiceProp = true;
+        } else {
+          locks[k] = true;
+        }
       });
     }
 
