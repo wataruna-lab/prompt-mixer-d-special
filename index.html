@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v5.7</title>
+<title>Prompt Mixer v5.9</title>
 <style>
   :root {
     --bg: #121212;
@@ -286,12 +286,52 @@
     line-height: 1.45;
   }
   .twoshot-banner strong { color: #f5d0fe; }
+  .chip.chaos-chip.active {
+    background: linear-gradient(135deg, #f97316, #ec4899);
+    border-color: #f97316; color: #fff; font-weight: 700;
+  }
+  .roll-result-box {
+    margin-top: 8px; padding: 9px 11px; border-radius: 9px;
+    background: rgba(79, 156, 255, 0.10);
+    border: 1px solid rgba(79, 156, 255, 0.38);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .roll-result-box.chaos {
+    background: rgba(249, 115, 22, 0.12);
+    border-color: rgba(249, 115, 22, 0.5);
+  }
+  .roll-result-text {
+    font-size: 12px; color: #e2e8f0; line-height: 1.4; flex: 1; min-width: 0;
+  }
+  .roll-result-text strong { color: #93c5fd; }
+  .roll-result-box.chaos .roll-result-text strong { color: #fdba74; }
+  .btn-reroll {
+    flex-shrink: 0; padding: 6px 10px; border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(255,255,255,0.08); color: #fff;
+    font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .btn-reroll:active { opacity: 0.75; }
+  .sub-panel {
+    margin-top: 8px; padding: 10px; border-radius: 9px;
+    background: rgba(0,0,0,0.22); border: 1px solid rgba(255,255,255,0.07);
+  }
+  .outfit-keep-notice {
+    display: none; margin-bottom: 8px; padding: 7px 10px; border-radius: 8px;
+    background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.45);
+    color: #fde68a; font-size: 12px; line-height: 1.4;
+  }
+  .scene-tag {
+    display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 8px;
+    background: rgba(168, 85, 247, 0.2); color: #d8b4fe; font-weight: 600;
+    margin-left: 4px;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.7 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v5.9 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -409,6 +449,104 @@
       </div>
     </div>
 
+    <!-- 2.5. 場所（スポット）＆ 服（衣装）シーン連動コントロール -->
+    <details class="acc-card" open>
+      <summary>
+        <span>📍 場所（スポット） ＆ 👗 服（衣装）</span>
+        <span class="acc-summary-right">
+          <span id="badgeSpotOutfit" class="acc-badge">Gemini任せ</span>
+          <span class="acc-arrow">▼</span>
+        </span>
+      </summary>
+      <div class="acc-body">
+        <!-- 場所（スポット） -->
+        <div class="label-row">
+          <label>📍 場所（スポット）<span id="spotCountTag" class="scene-tag">4択</span></label>
+          <button class="lock-btn" data-lock="spot" onclick="toggleLock('spot')">🔓</button>
+        </div>
+        <div class="chip-group" id="spotModeGroup">
+          <div class="chip active" data-val="gemini">🤖 Gemini任せ</div>
+          <div class="chip" data-val="manual">✋ 自由選択</div>
+          <div class="chip" data-val="random">🎲 プログラム抽選</div>
+        </div>
+
+        <div id="spotManualWrap" class="sub-panel" style="display:none;">
+          <label>このシーンのスポットを指定</label>
+          <select id="optSpot" onchange="updatePreview()"></select>
+        </div>
+
+        <div id="spotRandomWrap" class="roll-result-box" style="display:none;">
+          <div id="spotRandomText" class="roll-result-text">🎲 抽選結果：未抽選</div>
+          <button class="btn-reroll" onclick="rerollSpot(true)">🎲 引き直し</button>
+        </div>
+
+        <!-- 服（衣装） -->
+        <div class="label-row mt-12">
+          <label>👗 服（衣装）<span id="outfitProfileTag" class="scene-tag">シーン連動</span></label>
+          <button class="lock-btn" data-lock="outfit" onclick="toggleLock('outfit')">🔓</button>
+        </div>
+        <div id="outfitKeepNotice" class="outfit-keep-notice">
+          👗「前回の衣装を引き継ぐ」がONのため、そちらが優先されます（OFFにすると下の設定が有効になります）
+        </div>
+        <div id="outfitControlsWrap">
+          <div class="chip-group" id="outfitModeGroup">
+            <div class="chip active" data-val="gemini">🤖 Gemini任せ</div>
+            <div class="chip" data-val="manual">✋ 自由選択</div>
+            <div class="chip" data-val="preset_random">🎲 プリセット抽選</div>
+            <div class="chip chaos-chip" data-val="chaos_random">💥 完全ランダム</div>
+          </div>
+
+          <!-- 自由選択サブパネル -->
+          <div id="outfitManualWrap" class="sub-panel" style="display:none;">
+            <div class="chip-group" id="outfitManualTypeGroup" style="margin-top:0; margin-bottom:8px;">
+              <div class="chip active" data-val="preset">✨ コーデ一覧から選ぶ</div>
+              <div class="chip" data-val="custom">🧩 パーツ別に組む</div>
+            </div>
+
+            <div id="outfitManualPresetBox">
+              <label>このシーンのおすすめコーデ</label>
+              <select id="optOutfitPreset" onchange="updatePreview()"></select>
+            </div>
+
+            <div id="outfitManualCustomBox" style="display:none;">
+              <div class="grid-2">
+                <div>
+                  <label id="lblOutfitPart1">トップス</label>
+                  <select id="optOutfitTop" onchange="onOutfitCustomPartChange()"></select>
+                </div>
+                <div>
+                  <label id="lblOutfitPart1Color">色（メイン）</label>
+                  <select id="optOutfitTopColor" onchange="updatePreview()"></select>
+                </div>
+              </div>
+              <div id="outfitPart2Row" class="grid-2 mt-8">
+                <div>
+                  <label id="lblOutfitPart2">ボトムス</label>
+                  <select id="optOutfitBottom" onchange="updatePreview()"></select>
+                </div>
+                <div id="outfitPart2ColorWrap">
+                  <label id="lblOutfitPart2Color">色（サブ）</label>
+                  <select id="optOutfitBottomColor" onchange="updatePreview()"></select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- プリセット抽選結果 -->
+          <div id="outfitPresetRandomWrap" class="roll-result-box" style="display:none;">
+            <div id="outfitPresetRandomText" class="roll-result-text">🎲 抽選コーデ：未抽選</div>
+            <button class="btn-reroll" onclick="rerollOutfitPreset(true)">🎲 引き直し</button>
+          </div>
+
+          <!-- 完全ランダム（破綻覚悟）結果 -->
+          <div id="outfitChaosRandomWrap" class="roll-result-box chaos" style="display:none;">
+            <div id="outfitChaosRandomText" class="roll-result-text">💥 カオス抽選：未抽選</div>
+            <button class="btn-reroll" onclick="rerollOutfitChaos(true)">💥 引き直し</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
     <!-- 3. 髪型・髪色・濡れ髪・しっとりツヤ肌 -->
     <details class="acc-card" open>
       <summary>
@@ -464,10 +602,10 @@
       </div>
     </details>
 
-    <!-- 4. メイク＆メガネ -->
+    <!-- 4. メイク・年齢感＆メガネ -->
     <details class="acc-card" open>
       <summary>
-        <span>💄 メイク ＆ 👓 メガネ</span>
+        <span>💄 メイク・年齢感 ＆ 👓 メガネ</span>
         <span class="acc-summary-right">
           <span id="badgeBeauty" class="acc-badge">お任せ</span>
           <span class="acc-arrow">▼</span>
@@ -475,10 +613,15 @@
       </summary>
       <div class="acc-body">
         <div class="label-row">
-          <label>💄 メイクスタイル（顔立ちはimage_0固定）</label>
+          <label>💄 メイクスタイル（顔立ちは元写真固定）</label>
           <button class="lock-btn" data-lock="makeup" onclick="toggleLock('makeup')">🔓</button>
         </div>
         <select id="optMakeup" onchange="updatePreview()"></select>
+
+        <div class="label-row mt-12">
+          <label>🕰️ 年齢感バランス（手動専用・ガチャ外 / 女性のみ）</label>
+        </div>
+        <select id="optAgeShift" onchange="updatePreview()"></select>
 
         <div class="label-row mt-12">
           <label>👓 メガネモード</label>
@@ -780,6 +923,38 @@ const MAKEUPS = [
   { val: 'triple_random', label: '🎲 3択ランダム（地雷 / 港区 / 令和ギャル）', short: 'メイク3択', prompt: 'Randomly select ONE complete makeup style with equal probability: (A) Tasteful Jirai-kei with fair porcelain skin, shimmering aegyo-sal, soft rose-burgundy lower shadow, and berry gradient lips; (B) Polished Minato-ku Joshi glam with dewy highlight, champagne-brown eyes, subtle wing liner, and glossy rose-nude lips; or (C) Trendy modern Reiwa-Gal with crisp highlighter, sharp cat-eye liner, clustered lashes, and glossy juicy coral-pink lips.' }
 ];
 
+const AGE_SHIFTS = [
+  { val: '', label: 'そのまま（元写真の年齢感キープ）', short: '' },
+  { val: 'match_man', label: '👫 男性（1枚目）の年齢感に自然に寄せる（2人用）', short: '年齢:男性合わせ' },
+  { val: 'younger_slight', label: '少し若め（−3〜5歳・みずみずしいハリ）', short: '年齢:-3~5歳' },
+  { val: 'younger_more', label: 'もっと若め（−7〜10歳・20代前半のフレッシュ感）', short: '年齢:-7~10歳' },
+  { val: 'older_slight', label: '少し大人っぽく（＋3〜5歳・落ち着いた余裕）', short: '年齢:+3~5歳' },
+  { val: 'older_more', label: 'しっかり大人っぽく（＋7〜10歳・上品な成熟美）', short: '年齢:+7~10歳' }
+];
+
+function buildAgeShiftPrompt(ageVal, isTwoShot) {
+  if (!ageVal) return '';
+  const refImg = isTwoShot ? 'image_1.png' : 'image_0.png';
+  if (ageVal === 'match_man') {
+    if (!isTwoShot) return '';
+    return `Naturally harmonize Subject 2 (Woman)'s apparent age and adult maturity so she seamlessly matches Subject 1 (Man, image_0.png) as a natural same-generation couple—subtly adjusting her apparent age slightly younger or more mature only as needed to match him harmoniously—while STRICTLY preserving her exact facial bone structure, eye shape, nose, mouth, and unmistakable identity from image_1.png.`;
+  }
+  if (ageVal === 'younger_slight') {
+    return `Depict the EXACT SAME adult woman from ${refImg} looking subtly 3 to 5 years younger than her reference photo: slightly fresher, suppler skin elasticity, gently softer youthful cheek fullness, and bright fresh adult vitality. CRITICAL LIKENESS GUARD: Strictly preserve her unmistakable core facial bone structure, eye shape, nose, lips, and identity—never swap to a different or generic face.`;
+  }
+  if (ageVal === 'younger_more') {
+    return `Depict the EXACT SAME woman from ${refImg} as a noticeably younger adult (roughly 7 to 10 years younger than her reference photo, with vibrant early-20s young-adult freshness): noticeably smoother youthful skin texture, softer youthful facial fullness, and lively young-adult energy. CRITICAL LIKENESS GUARD: Strictly preserve her unmistakable eye shape, nose, mouth, and facial proportions so she remains 100% recognizable as the exact same person—keep her strictly an adult and never swap to a generic face.`;
+  }
+  if (ageVal === 'older_slight') {
+    return `Depict the EXACT SAME adult woman from ${refImg} looking subtly 3 to 5 years more mature than her reference photo: refined composed adult poise, slightly sleeker mature facial contour, and natural understated adult skin realism (strictly NO harsh wrinkles or artificial aging). CRITICAL LIKENESS GUARD: Strictly preserve her exact facial bone structure, eye shape, nose, lips, and unmistakable likeness unchanged.`;
+  }
+  if (ageVal === 'older_more') {
+    return `Depict the EXACT SAME adult woman from ${refImg} looking gracefully 7 to 10 years more mature than her reference photo: elegant refined adult maturity, gracefully defined cheekbones and jawline, subtle realistic natural expression lines only around the eyes when smiling, and an attractive, composed mature-woman aura (graceful and radiant, NEVER gaunt or artificially aged). CRITICAL LIKENESS GUARD: Strictly preserve her exact core facial bone structure, eye shape, nose, lips, and unmistakable likeness.`;
+  }
+  return '';
+}
+
+
 const GLASSES_SHAPES = [
   { val: 'oval', label: 'オーバル（知的・細長楕円）', short: 'オーバル', prompt: 'sleek, delicate narrow oval full-rim glasses' },
   { val: 'halfrim', label: 'ハーフリム（シャープ・知性）', short: 'ハーフリム', prompt: 'refined half-rim (semi-rimless) glasses with a clean frameless lower edge' },
@@ -966,6 +1141,72 @@ function syncShotStyleLabels(isTwoShot) {
   });
 }
 
+
+// ==================== シーン連動：場所（スポット）＆ 服（衣装）エンジン（v5.9） ====================
+const SPOT_JA_MAP = {"Cozy Bed Area": "ベッド周り", "Study Desk & Chair": "勉強デスク＆チェア", "Soft Bedroom Rug & Floor": "柔らかいラグ・床", "Bright Bedroom Window & Corner": "明るい窓際・部屋の角", "Soft Rug & Low Table": "ラグ＆ローテーブル", "Sunlit Curtained Window": "日差しのカーテン窓際", "Cozy Home Sofa Corner": "ソファコーナー", "Open Bedroom Floor & Soft Rug": "部屋のフロア＆ラグ", "Bright Bedroom Window": "明るい部屋の窓際", "Study Desk & Corner": "デスク＆部屋の角", "Modern Open Kitchen Counter": "対面キッチンカウンター", "Warm Pendant-Lit Dining Table": "ペンダント灯のダイニングテーブル", "Late-Night Home Bar / Kitchen Island": "晩酌キッチンアイランド", "Cozy Living-Dining Corner": "リビングダイニングの角", "Low Filing Cabinet / Bookshelf Area": "低めキャビネット・本棚横", "Tall Office Window": "高層ガラス窓際", "Modern Desk & Chair": "モダンデスク＆チェア", "Office Lounge / Glass Meeting Room": "オフィスラウンジ・ガラス会議室", "Tall City-View Office Window": "高層シティビュー窓際", "Modern Workstation Desk": "モダンデスク周り", "Glass-Walled Meeting Room": "ガラス張り会議室", "Executive Office Break Lounge": "オフィス休憩ラウンジ", "Breezy Outdoor Terrace": "開放的な屋外テラス", "Cafe Entrance & Exterior Wall": "カフェ入口・おしゃれ外観壁", "Sunlit Window Table": "日差しが入る窓際テーブル", "Cozy Cafe Lounge / Counter": "店内ソファ席・カウンター", "Glowing Jellyfish Exhibit": "幻想的なクラゲ水槽", "Underwater Glass Tunnel": "海中ガラストンネル", "Massive Ocean Tank": "巨大な大水槽前", "Viewing Bench & Low Coral Tank": "観覧ベンチ・低めサンゴ水槽", "Red Lantern Alleyway": "赤提灯の路地裏", "Neon-Lit Night Street": "ネオン輝く中華街通り", "Chinese-Modern Lounge Bar": "中華モダン・ラウンジバー", "Lantern-Lit Stone Bridge": "提灯の石橋・水辺", "Sandy Beach Shoreline": "白い砂浜・波打ち際", "White Sandy Beach Shoreline": "白い砂浜・波打ち際", "Ocean-View Balcony & Terrace": "オーシャンビュー・バルコニー", "Ocean-View Resort Balcony & Terrace": "オーシャンビュー・バルコニー", "Airy Beachfront Resort Room": "海辺のリゾート客室（白カーテン）", "Open-Air Seaside Restaurant": "海辺のオープンテラスレストラン", "Tall Wooden Library Stacks": "高い木製本棚の間", "Sunlit Reading Desk": "窓際の閲覧デスク", "Minimalist White Museum Gallery": "ミニマルな白壁美術館ギャラリー", "Sculpture Courtyard & Glass Cloister": "彫刻の中庭・ガラス回廊", "Grand Ferris Wheel Area": "大観覧車エリア", "Vintage Carousel": "メリーゴーランド前", "Park Bench & Tree-Lined Path": "公園ベンチ・並木道", "Festive Plaza & Railing": "カラフル広場・柵沿い", "Inside Panoramic Ferris Wheel Gondola — Side-by-Side": "観覧車ゴンドラ内（横並び夜景）", "Inside Ferris Wheel Gondola — Window Glow Corner": "観覧車ゴンドラ内（窓際夜景）", "Illuminated Ferris Wheel Deck": "ライトアップ観覧車下デッキ", "Waterfront Night Promenade": "夜景の海辺プロムナード", "Night-View Window": "夜景の見える高層窓際", "Velvet Lounge Sofa": "ベルベット・ラウンジソファ", "Modern Bar Counter": "光るボトル棚のバーカウンター", "Bar Interior Walkway": "ワイン棚・バー店内通路", "Skyline Rooftop Terrace": "夜景ルーフトップテラス", "Marble Hotel Lounge": "大理石ホテルラウンジ", "Night Poolside Cabana": "ナイトプールサイド・ソファ", "Grand Chandelier Staircase": "シャンデリアの大階段", "Tatami Room & Engawa Veranda": "畳の客室＆縁側", "Tatami Guest Room & Engawa Veranda": "畳の客室＆縁側", "Peaceful Ryokan Garden & Corridor": "竹林の庭園＆木造廊下", "Lantern-Lit Wooden Corridor & Garden": "提灯の木造廊下＆庭園", "Shoji Window & Paper-Lantern Corner": "障子窓＆行灯コーナー", "Shoji Screen & Andon Corner": "障子＆行灯コーナー", "Cozy Ryokan Lounge & Low Table": "旅館ラウンジ＆ちゃぶ台", "Cozy Ryokan Low Table & Tea Lounge": "旅館ちゃぶ台＆茶ラウンジ", "Lantern-Lit Festival Path": "提灯の夏祭り小道", "Shrine Stone Steps & Torii": "神社の石段＆鳥居", "Shrine Stone Steps & Vermilion Torii": "神社の石段＆朱色鳥居", "Riverside & Distant Fireworks": "川辺＆打ち上げ花火", "Riverside & Summer Fireworks": "川辺＆打ち上げ花火", "Quiet Traditional Alley & Bridge": "風情ある路地＆木橋", "Lantern-Lit Wooden Bridge": "提灯のレトロ木橋", "Modern Car Passenger Seat": "車内・助手席", "Inside Modern Car Cabin — Parked/Paused": "車内（運転席＆助手席）", "Coastal Scenic Overlook": "海沿いの絶景パーキング", "Mountain Viewpoint & Roadside Terrace": "高原展望台・ドライブインテラス", "Highland Viewpoint & SA Terrace": "高原展望台・SAテラス", "Waterfront Twilight / Night Parking": "夜景の海浜パーキング", "Night Bayside Parking / SA Viewpoint": "夜の海浜パーキング・SA", "Floor-to-Ceiling Skyline Window": "パノラマ夜景ガラス窓", "Plush Leather Living Sofa": "高級レザーリビングソファ", "Plush Luxury Living Sofa": "高級リビングソファ", "Indirect-Lit Dining & Island Counter": "間接照明のキッチンアイランド", "Stone Kitchen Island / Dining Bar Counter": "石造りアイランド・バーカウンター", "High-Rise Private Balcony": "高層階プライベートバルコニー", "High-Rise Glass Balcony": "高層階ガラスバルコニー", "Urban Pedestrian Footbridge": "都会の歩道橋", "Glass Skyscraper Plaza": "ガラス高層ビル広場", "City Crosswalk & Neon Street": "都会の横断歩道・ネオン街", "Modern Concrete City Bench": "コンクリート階段・都会ベンチ", "Golden Autumn Tree-Lined Avenue": "黄金のイチョウ並木道", "Classic Red-Brick Street & Plaza": "赤レンガ通り＆広場", "Sleek Glass High-Rise Street": "ガラス高層オフィス通り", "Upscale Autumn Cafe Terrace": "秋のオープンカフェテラス", "Full-Bloom Sakura Tunnel": "満開の桜トンネル", "Riverside Sakura Promenade": "川沿いの桜並木", "Grassy Picnic Blanket": "桜の下の芝生ピクニック", "Sun-Dappled Park Bench": "木漏れ日の公園ベンチ", "Colorful Neon Arcade": "ネオンのゲームセンター", "Glowing Retro Bowling Alley": "レトロネオン・ボウリング場", "Private Neon Karaoke Lounge": "ネオンのカラオケ個室", "Retro Neon Diner Booth": "アメリカン・レトロダイナー", "Neon-Sign Alleyway": "渋谷ネオンの路地裏", "City Building Rooftop": "都会ビルの屋上フェンス", "Trendy Graffiti Art Wall": "ストリートアート壁前", "Night Shopping Street Sidewalk": "夜の繁華街ストリート", "Palm-Tree Coastal Boulevard": "ヤシの木沿いの海岸通り", "Retro Coastal American Diner": "海沿いアメリカンダイナー", "Beachside Parking & Vintage Vibe": "海辺パーキング", "Ocean Seawall & Breakwater": "海沿いの防波堤プロムナード", "Illuminated Tree-Lined Avenue": "シャンパンゴールド並木道", "Champagne-Gold Illuminated Avenue": "シャンパンゴールド並木道", "Christmas Market Plaza": "クリスマスマーケット広場", "Winter Christmas Market Plaza": "クリスマスマーケット広場", "Lightly Snowing Street Corner": "粉雪舞うロマンチック街角", "Lightly Snowing Romantic Street Corner": "粉雪舞うロマンチック街角", "Glass Observation Deck": "ガラス夜景展望デッキ", "Winter Night Glass Observatory": "冬の夜景ガラス展望台", "Neon-Reflected Rainy Crosswalk": "ネオン反射の雨の横断歩道", "Rain-Streaked Glass Atrium": "雨粒流れるガラスアトリウム", "Cozy Cafe Rainy Window": "雨窓カフェの窓際", "Covered Urban Arcade Eaves": "アーケード軒下（雨宿り）", "Stained-Glass Grand Staircase": "ステンドグラスの大階段", "Antique Wood-Paneled Study": "アンティーク洋館書斎", "Elegant Tea Salon": "クラシック・ティーサロン", "Rose-Filled Courtyard Terrace": "バラ咲き誇る中庭テラス", "Open-Air Upper Deck Railing": "クルーズ船・開放デッキ柵沿い", "Sunset Stern Terrace": "船尾サンセットテラス", "Grand Indoor Ship Lounge": "豪華客船パノラマラウンジ", "Evening Deck Poolside": "夜のデッキプールサイド", "Low Medical-Chart Shelf & Supply Cabinet": "低めカルテ棚・キャビネット横", "Bright White Nurse Station": "白いナースステーション", "Sunlit Staff Break Lounge": "明るいスタッフ休憩室", "Clean Modern Clinic Corridor": "清潔な白いクリニック廊下", "Seaside Station Platform": "海が見えるローカル駅ホーム", "Sunlit Local Train Window Seat": "ローカル線の窓際シート", "Coastal Railroad Crossing & Slope": "海へ下る踏切＆坂道", "Quaint Seaside Station Street": "レトロな駅前通り", "Rowboat / Swan Boat on the Pond": "池のボート内（向かい合い）", "Sun-Dappled Wooden Pier": "木漏れ日の木製桟橋", "Lakeside Park Bench": "水辺の公園ベンチ", "Tree-Lined Waterside Promenade": "緑あふれる水辺の小道", "Sunlit White-Linen Bedside": "朝日の白いリネンベッド", "Morning Window Breakfast Table": "窓際モーニングテーブル", "Sheer-Curtain Sunlit Hotel Window": "朝日透けるシアーカーテン窓", "Fresh Morning Hotel Balcony": "爽やかな朝のホテルバルコニー", "Plush Red Cinema Seat Before Showtime": "上映前の赤いベルベット席", "Plush Crimson Cinema Seats Before Showtime": "上映前の赤いベルベット席", "Warm-Lit Cinema Lobby": "暖かい光のシネマロビー", "Cinema Lounge Bench & Snack Area": "映画館ラウンジベンチ", "Cinema Lounge Bench & Cafe Corner": "映画館ラウンジ＆カフェ", "Post-Movie Night Walkway & Glass Hall": "終映後の夜景ガラス廊下", "Post-Movie Night Glass Corridor": "終映後の夜景ガラス廊下", "Stylish Furniture Showroom Sofa": "ショールームのおしゃれソファ", "Glowing Hanging-Lamp Corner": "光る北欧ペンダントランプ空間", "Indoor Houseplant & Decor Section": "観葉植物＆雑貨コーナー", "In-Store Nordic Cafe Table": "併設の北欧カフェテーブル", "Sunlit Strawberry Greenhouse Rows": "いちご狩りビニールハウス", "White Wooden Fence & Green Pasture": "白い牧場柵＆緑の草原", "Blooming Farm Flower Path": "農園のカラフルな花道", "Rustic Wooden Farm Terrace Bench": "農園の木製テラスベンチ", "Golden Grassy Riverbank Slope": "夕焼けの河川敷・芝生土手", "Sunlit Stone Riverbank Steps": "夕日の河川敷・石段", "Riverbank Stone Steps & Distant Train Bridge": "河川敷の石段＆遠くの鉄橋", "Riverside Promenade & Distant Train Bridge": "川沿い遊歩道＆遠くの鉄橋", "Quiet Riverside Wooden Bench": "静かな川辺の木製ベンチ", "Seaside Local-Train Platform Bench": "海が見える駅ホームベンチ", "Vintage Local Train Window Seat": "ローカル線の窓際シート", "Starry Planetarium Entrance Lobby": "星空プラネタリウムロビー", "Skyline Observatory Pair Seat": "夜景展望ペアソファ席", "Illuminated Celestial Corridor": "光る星座・天体回廊", "Panoramic Night Glass Walkway": "パノラマ夜景ガラス通路", "Pair Chairlift Ride": "ペアリフト乗車中", "Inside Scenic Gondola Cabin": "絶景ゴンドラ内", "Snowy Slope Facing Mountain Range": "雪山バックの白銀ゲレンデ", "Snowy Slope Facing Grand Resort Hotel": "リゾートホテル背景のゲレンデ", "Slope-View Hotel Lobby & Lounge": "ゲレンデ眺望ホテルロビー", "Slope-View Lobby Lounge": "ゲレンデ眺望ホテルロビー", "Long Retro-Chic Hotel Corridor": "レトロな長いホテル廊下", "Long Retro Hotel Corridor": "レトロな長いホテル廊下", "Slope-View Hotel Restaurant & Cafe": "ゲレンデ眺望レストラン", "Slope-View Hotel Restaurant": "ゲレンデ眺望レストラン", "Warm Slope-View Guest Room": "暖房の効いたゲレンデ側客室", "Heated Slope-View Guest Room": "暖房の効いたゲレンデ側客室", "Low PC Desk & Monitor Glow": "ローデスク＆PCモニター前", "Padded Corner & Cozy Blankets": "クッション角＆ブランケット", "Manga Stack & Drink-Bar Cups": "漫画の山＆ドリンクバー", "Late-Night Secret-Hideout Booth": "深夜の薄暗い秘密基地ムード"};
+const OUTFIT_PROFILES = {"room": {"name": "自室・ルームコーデ", "part1Label": "トップス", "part2Label": "ボトムス", "maleDefault": "Clean relaxed casual indoor wear (neat fitted solid t-shirt or thin knit in white, navy, gray, or beige with casual pants/shorts).", "presets": [{"l": "白前開きノースリシャツ × サイドスリット黒タイトミニ", "p": "a crisp white fitted sleeveless front-buttoned shirt paired with a sleek black fitted mini tight skirt with a subtle side slit"}, {"l": "パステルピンク・リブニット × ライトデニムミニ", "p": "a soft pastel-pink fitted sleeveless ribbed summer knit top paired with a light washed denim mini skirt"}, {"l": "アイボリー・キャミソール × チェックプリーツミニ", "p": "a chic ivory fitted camisole paired with a cute beige plaid pleated mini skirt"}, {"l": "水色スクエアネックブラウス × 白タイトミニ", "p": "a soft sky-blue fitted square-neck summer blouse paired with a crisp white tailored high-waisted mini skirt"}, {"l": "チャコールフィットTシャツ × グレープリーツミニ", "p": "a neat fitted charcoal short-sleeve t-shirt paired with a cute soft-gray pleated mini skirt"}, {"l": "ミント・ノースリシャツ × ベージュタイトミニ", "p": "a fresh mint-green fitted sleeveless button-down shirt paired with a beige fitted mini tight skirt"}, {"l": "白リブキャミ × 薄手カーデ × ルームショーパン", "p": "a crisp white fitted camisole layered under a light beige cardigan paired with neat fitted summer room shorts"}], "part1": [{"l": "前開きノースリシャツ", "p": "fitted sleeveless front-buttoned shirt"}, {"l": "前開き半袖シャツ", "p": "fitted short-sleeve button-down shirt"}, {"l": "シックなキャミソール", "p": "chic fitted camisole"}, {"l": "タイト半袖Tシャツ", "p": "fitted short-sleeve t-shirt"}, {"l": "スクエアネックブラウス", "p": "fitted square-neck light summer blouse"}, {"l": "ノースリリブサマーニット", "p": "fitted sleeveless ribbed summer knit top"}, {"l": "オフショルサマートップ", "p": "chic fitted off-shoulder summer top"}], "part2": [{"l": "サイドスリット入りタイトミニ", "p": "fitted mini tight skirt with a subtle side slit"}, {"l": "プリーツミニスカート", "p": "cute pleated mini skirt"}, {"l": "ハイウエスト・デニムミニ", "p": "tailored high-waisted denim mini skirt"}, {"l": "ハイウエスト・タイトミニ", "p": "tailored high-waisted fitted mini skirt"}, {"l": "フィットルームショーパン", "p": "neat fitted summer room shorts"}], "colors": [{"v": "white", "l": "白（クリスプホワイト）", "p": "crisp white"}, {"v": "ivory", "l": "アイボリー", "p": "warm ivory"}, {"v": "beige", "l": "ベージュ", "p": "soft beige"}, {"v": "pink", "l": "パステルピンク", "p": "soft pastel pink"}, {"v": "skyblue", "l": "ライトブルー", "p": "soft sky blue"}, {"v": "mint", "l": "ミントグリーン", "p": "fresh mint green"}, {"v": "navy", "l": "ネイビー", "p": "classic navy blue"}, {"v": "charcoal", "l": "チャコール", "p": "refined charcoal gray"}, {"v": "black", "l": "ブラック", "p": "sleek black"}, {"v": "denim", "l": "ライトデニム", "p": "light washed blue denim"}]}, "kitchen": {"name": "おうちキッチン＆晩酌コーデ", "part1Label": "トップス（＋エプロン）", "part2Label": "ボトムス", "maleDefault": "Relaxed clean everyday home casual (fitted solid t-shirt, soft waffle long-sleeve tee, or light knit in white, gray, navy, or charcoal with casual pants).", "presets": [{"l": "白リブニット × デニムミニ × リネンカフェエプロン", "p": "a crisp white fitted ribbed knit top and washed denim mini skirt, wearing a cute simple beige linen cafe-style apron over it"}, {"l": "パステルピンクTシャツ × 白プリーツミニ × エプロン", "p": "a soft pastel-pink fitted short-sleeve t-shirt and white pleated mini skirt with a neat ivory linen kitchen apron"}, {"l": "ベージュ・スクエアネック × 黒タイトミニ（エプロンなし）", "p": "a warm beige fitted square-neck knit top paired with a sleek black fitted mini tight skirt (no apron, relaxed evening drink vibe)"}, {"l": "アイボリーキャミ × 薄手カーデ × フィットショーパン", "p": "an ivory fitted camisole layered under an open soft-gray light cardigan paired with cozy fitted room shorts"}, {"l": "水色半袖ニット × ベージュタイトミニ × 白エプロン", "p": "a soft sky-blue fitted short-sleeve knit top and beige fitted mini skirt with a tidy white cotton cafe apron"}, {"l": "ネイビー・リブトップス × チェックミニ（晩酌シック）", "p": "a chic navy fitted ribbed knit top paired with a cute beige plaid mini skirt for cozy evening home drinks"}], "part1": [{"l": "フィットリブニット（エプロン付）", "p": "fitted ribbed knit top with a cute simple linen cafe apron"}, {"l": "半袖Tシャツ（エプロン付）", "p": "fitted short-sleeve t-shirt with a neat cotton kitchen apron"}, {"l": "フィットリブニット（エプロンなし）", "p": "fitted ribbed knit top"}, {"l": "スクエアネックトップス", "p": "fitted square-neck home top"}, {"l": "キャミ＋薄手カーディガン", "p": "chic fitted camisole layered under an open light cardigan"}, {"l": "オフショルおうちニット", "p": "soft fitted off-shoulder home knit top"}], "part2": [{"l": "タイトミニスカート", "p": "fitted mini tight skirt"}, {"l": "プリーツミニスカート", "p": "cute pleated mini skirt"}, {"l": "ウォッシュデニムミニ", "p": "washed denim mini skirt"}, {"l": "フィットルームショーパン", "p": "cozy fitted room shorts"}], "colors": [{"v": "white", "l": "白（クリスプホワイト）", "p": "crisp white"}, {"v": "ivory", "l": "アイボリー", "p": "warm ivory"}, {"v": "beige", "l": "ベージュ", "p": "soft beige"}, {"v": "pink", "l": "パステルピンク", "p": "soft pastel pink"}, {"v": "skyblue", "l": "ライトブルー", "p": "soft sky blue"}, {"v": "mint", "l": "ミントグリーン", "p": "fresh mint green"}, {"v": "navy", "l": "ネイビー", "p": "classic navy blue"}, {"v": "charcoal", "l": "チャコール", "p": "refined charcoal gray"}, {"v": "black", "l": "ブラック", "p": "sleek black"}, {"v": "denim", "l": "ライトデニム", "p": "light washed blue denim"}]}, "office": {"name": "オフィス・OLコーデ", "part1Label": "ブラウス・トップス", "part2Label": "オフィススカート", "maleDefault": "Sharp clean smart-business attire (crisp fitted white or pale-blue dress shirt with sleeves neatly rolled to the forearms or a tailored dark navy/charcoal blazer with tailored trousers).", "presets": [{"l": "【王道固定】高級白ノースリブラウス × ベージュスリットタイトミニ", "p": "a luxury white fitted sleeveless button-down blouse paired with a luxury beige fitted mini tight skirt with a subtle side slit"}, {"l": "白ノースリブラウス × 黒スリットタイトミニ", "p": "a crisp white fitted sleeveless button-down blouse paired with a sleek black fitted mini tight skirt with a side slit"}, {"l": "淡ブルー前開きブラウス × ネイビータイトミニ", "p": "a refined pale-blue fitted sleeveless office blouse paired with a tailored deep-navy fitted mini tight skirt with a side slit"}, {"l": "アイボリー・シルクブラウス × チャコールタイトミニ", "p": "a draped ivory fitted sleeveless silk blouse paired with a sleek charcoal fitted mini tight skirt with a side slit"}, {"l": "黒リブモックネックニット × ベージュタイトミニ", "p": "a sleek black fitted sleeveless ribbed mock-neck office knit paired with a tailored beige fitted mini tight skirt"}, {"l": "白半袖タイトシャツ × グレンチェックタイトミニ", "p": "a crisp white tailored short-sleeve button-down shirt paired with a refined gray glen-check fitted mini tight skirt"}], "part1": [{"l": "高級ノースリ前開きブラウス", "p": "luxury fitted sleeveless button-down office blouse"}, {"l": "半袖タイトオフィスシャツ", "p": "crisp tailored short-sleeve office button-down shirt"}, {"l": "ドレープ・シルクブラウス", "p": "refined fitted sleeveless silk blouse"}, {"l": "ノースリ・リブモックネック", "p": "sleek fitted sleeveless ribbed mock-neck knit"}, {"l": "ボウタイ付き上品ブラウス", "p": "elegant fitted bow-tie office blouse"}, {"l": "クロップドジャケット＋インナー", "p": "fitted tailored office blazer worn over a crisp fitted inner blouse"}], "part2": [{"l": "サイドスリット入りタイトミニ", "p": "luxury fitted mini tight skirt with a subtle side slit"}, {"l": "ハイウエスト・タイトミニ", "p": "sharp high-waisted tailored mini tight skirt"}, {"l": "タイトミニ＋黒ストッキング", "p": "fitted tailored office mini skirt paired with sheer black tights"}, {"l": "上品プリーツミニスカート", "p": "refined structured office pleated mini skirt"}], "colors": [{"v": "white", "l": "白（ホワイト）", "p": "luxury crisp white"}, {"v": "beige", "l": "ベージュ", "p": "luxury soft beige"}, {"v": "black", "l": "ブラック", "p": "sleek jet black"}, {"v": "navy", "l": "ネイビー", "p": "executive deep navy"}, {"v": "ivory", "l": "アイボリー", "p": "pearl ivory"}, {"v": "pale_blue", "l": "ペールブルー", "p": "crisp pale ice-blue"}, {"v": "charcoal", "l": "チャコールグレー", "p": "tailored charcoal gray"}, {"v": "dusty_pink", "l": "くすみピンク", "p": "muted dusty-rose pink"}]}, "cafe_date": {"name": "春夏お出かけデートコーデ", "part1Label": "トップス / ワンピ", "part2Label": "ボトムス（ワンピ時は自動統合）", "maleDefault": "Clean stylish casual date wear (crisp white shirt, fitted solid t-shirt, neat overshirt, or light summer knit in white, navy, beige, or washed denim).", "presets": [{"l": "白オフショルサマートップ × デニムミニスカート", "p": "a chic crisp white fitted off-shoulder summer top paired with a washed blue denim mini skirt"}, {"l": "パステルブルー・ノースリブラウス × 白タイトミニ", "p": "a fresh pastel-blue fitted sleeveless blouse paired with a crisp white fitted mini tight skirt with a side slit"}, {"l": "ピンク・リブサマーニット × ベージュプリーツミニ", "p": "a soft pink fitted ribbed summer knit top paired with a cute beige pleated mini skirt"}, {"l": "アイボリー・スクエアネック × ライトデニムショーパン", "p": "a warm ivory fitted square-neck summer blouse paired with flattering fitted light-blue denim shorts"}, {"l": "ネイビー・ニットポロ × 白プリーツミニ", "p": "a preppy-chic navy fitted knit polo top paired with a crisp white pleated mini skirt"}, {"l": "ベージュ・フィットリブミニワンピース", "p": "a flattering beige fitted sleeveless ribbed-knit summer mini dress"}, {"l": "白キャミ＋透けシアーシャツ × デニムミニ", "p": "a crisp white fitted camisole layered under a breezy open pastel-blue sheer shirt paired with a washed denim mini skirt"}], "part1": [{"l": "オフショルサマートップ", "p": "chic fitted off-shoulder summer top"}, {"l": "ノースリサマーブラウス", "p": "fitted sleeveless summer blouse"}, {"l": "スクエアネックブラウス", "p": "fitted square-neck blouse"}, {"l": "リブサマーニット", "p": "fitted ribbed summer knit top"}, {"l": "フィットニットポロ", "p": "stylish fitted knit polo top"}, {"l": "キャミ＋透けシアーシャツ", "p": "fitted camisole under a breezy open sheer summer shirt"}, {"l": "ノースリ・フィットミニワンピ（1枚完結）", "p": "flattering fitted sleeveless summer mini dress", "onepiece": true}], "part2": [{"l": "サイドスリットタイトミニ", "p": "fitted mini tight skirt with a side slit"}, {"l": "プリーツミニスカート", "p": "cute pleated mini skirt"}, {"l": "ウォッシュデニムミニ", "p": "washed denim mini skirt"}, {"l": "フィットデニムショーパン", "p": "flattering fitted denim shorts"}, {"l": "ハイウエストショートパンツ", "p": "tailored fitted high-waisted summer shorts"}], "colors": [{"v": "white", "l": "白（クリスプホワイト）", "p": "crisp white"}, {"v": "ivory", "l": "アイボリー", "p": "warm ivory"}, {"v": "beige", "l": "ベージュ", "p": "soft beige"}, {"v": "pink", "l": "パステルピンク", "p": "soft pastel pink"}, {"v": "skyblue", "l": "ライトブルー", "p": "soft sky blue"}, {"v": "mint", "l": "ミントグリーン", "p": "fresh mint green"}, {"v": "navy", "l": "ネイビー", "p": "classic navy blue"}, {"v": "charcoal", "l": "チャコール", "p": "refined charcoal gray"}, {"v": "black", "l": "ブラック", "p": "sleek black"}, {"v": "denim", "l": "ライトデニム", "p": "light washed blue denim"}]}, "cheer": {"name": "チアユニフォーム", "part1Label": "ユニフォーム型", "part2Label": "ライン・配色アクセント", "singlePiece": true, "maleDefault": "Clean relaxed sporty-casual indoor wear (white or navy fitted t-shirt with casual athletic pants).", "presets": [{"l": "【王道】イエロー × 白 チアユニフォーム（ポンポンなし）", "p": "a yellow and white sleeveless fitted cheerleader uniform top with sporty white trim and matching yellow and white pleated mini cheerleader skirt (bare hands, strictly NO pom-poms)"}, {"l": "レッド × 白 クラシックチアユニフォーム", "p": "a vibrant crimson-red and white sleeveless fitted cheerleader top with crisp athletic stripes and matching pleated mini cheerleader skirt (bare hands, strictly NO pom-poms)"}, {"l": "ロイヤルブルー × 白 爽やかチアユニフォーム", "p": "a bright royal-blue and crisp white sleeveless fitted cheerleader top and matching pleated mini cheerleader skirt (bare hands, strictly NO pom-poms)"}, {"l": "パステルピンク × 白 キュートチアユニフォーム", "p": "a cute pastel-pink and white sleeveless fitted cheerleader top with sporty trim and matching pleated mini cheerleader skirt (bare hands, strictly NO pom-poms)"}, {"l": "ネイビー × ゴールドライン 大人クールチア", "p": "a sharp deep-navy and gold-trimmed sleeveless fitted cheerleader top with matching pleated mini cheerleader skirt (bare hands, strictly NO pom-poms)"}, {"l": "ミント × 白 フレッシュチアユニフォーム", "p": "a fresh mint-green and white sleeveless fitted cheerleader uniform top and matching pleated mini cheerleader skirt (bare hands, strictly NO pom-poms)"}], "part1": [{"l": "ノースリ王道チアトップ＆プリーツミニ", "p": "sleeveless fitted cheerleader uniform top and matching pleated mini cheerleader skirt (bare hands, strictly NO pom-poms)"}, {"l": "Vネック・スポーティチア＆プリーツミニ", "p": "sporty V-neck sleeveless fitted cheerleader top and matching pleated mini skirt (bare hands, strictly NO pom-poms)"}, {"l": "クロップド丈チアトップ＆ハイウエストプリーツ", "p": "neat fitted cropped cheerleader top and matching high-waisted pleated mini cheer skirt (bare hands, strictly NO pom-poms)"}], "part2": [{"l": "白の王道アスレチックライン", "p": "crisp white sporty athletic trim stripes"}, {"l": "ゴールドの華やかトリムライン", "p": "shimmering gold athletic trim stripes"}, {"l": "ネイビー×白のダブルライン", "p": "sharp navy and white double varsity stripes"}, {"l": "黒のクールコントラストトリム", "p": "bold jet-black contrast athletic trim"}], "colors": [{"v": "yellow", "l": "イエロー（定番）", "p": "bright sunny yellow"}, {"v": "red", "l": "レッド", "p": "vibrant crimson red"}, {"v": "blue", "l": "ロイヤルブルー", "p": "bright royal blue"}, {"v": "pink", "l": "パステルピンク", "p": "cute pastel pink"}, {"v": "navy", "l": "ネイビー", "p": "deep varsity navy"}, {"v": "mint", "l": "ミントグリーン", "p": "fresh mint green"}, {"v": "black", "l": "ブラック", "p": "sleek jet black"}]}, "china": {"name": "モダンミニチャイナドレス", "part1Label": "チャイナシルエット＆素材", "part2Label": "刺繍・パイピング装飾", "singlePiece": true, "maleDefault": "Sleek dark modern evening attire (fitted black mandarin-collar or open-collar shirt with tailored dark trousers).", "presets": [{"l": "【王道】深紅シルク × ゴールド繊細刺繍ミニチャイナ", "p": "a classic crimson-red silk modern fitted mini cheongsam (qipao) with delicate gold floral embroidery, neat mandarin collar, and tasteful side slit"}, {"l": "深紅 × ブラックサテン・ツートーンミニチャイナ", "p": "an alluring crimson-red and jet-black satin modern fitted mini cheongsam with subtle gold floral trim and tasteful side slit"}, {"l": "ワインレッド・ジャカード織りミニチャイナ", "p": "a chic deep burgundy wine-red jacquard modern fitted mini cheongsam with refined silk piping and tasteful side slit"}, {"l": "桜ピンク・シルク × 繊細花刺繍ミニチャイナ", "p": "a romantic soft cherry-pink silk modern fitted mini cheongsam with delicate silver-and-pink floral embroidery and tasteful side slit"}, {"l": "漆黒サテン × ゴールド龍鳳・花刺繍ミニチャイナ", "p": "a glamorous jet-black satin modern fitted mini cheongsam accented with rich gold floral embroidery and tasteful side slit"}, {"l": "サファイアブルー・サテン × 銀刺繍ミニチャイナ", "p": "an elegant deep sapphire-blue satin modern fitted mini cheongsam with delicate silver trim and tasteful side slit"}], "part1": [{"l": "ノースリ・ツヤシルクミニチャイナ", "p": "sleek sleeveless glossy silk modern fitted mini cheongsam (qipao) with neat mandarin collar and tasteful side slit"}, {"l": "キャップスリーブ・サテンミニチャイナ", "p": "elegant cap-sleeve satin modern fitted mini cheongsam with mandarin collar and tasteful side slit"}, {"l": "ジャカード織り・タイトミニチャイナ", "p": "refined woven jacquard modern fitted mini cheongsam with mandarin collar and tasteful side slit"}, {"l": "ベルベット調・大人ミニチャイナ", "p": "luxurious smooth velvet modern fitted mini cheongsam with mandarin collar and tasteful side slit"}], "part2": [{"l": "繊細なゴールド花刺繍＆パイピング", "p": "delicate gold floral embroidery and fine gold trim"}, {"l": "シックな黒サテンパイピング＆チャイナボタン", "p": "sleek black satin piping and traditional frog-knot buttons"}, {"l": "繊細なシルバー花モチーフ刺繍", "p": "delicate shimmering silver blossom embroidery"}, {"l": "同系色ジャカード織り・ミニマル仕上げ", "p": "understated tone-on-tone brocade motif and minimalist trim"}], "colors": [{"v": "crimson", "l": "深紅（クリムゾンレッド）", "p": "classic crimson red"}, {"v": "burgundy", "l": "ワインレッド（ボルドー）", "p": "deep wine-red burgundy"}, {"v": "rose_pink", "l": "桜ピンク / ローズピンク", "p": "romantic cherry-rose pink"}, {"v": "black", "l": "漆黒（ブラック）", "p": "sleek jet black"}, {"v": "sapphire", "l": "サファイアブルー", "p": "deep sapphire blue"}, {"v": "champagne", "l": "シャンパンゴールド", "p": "luminous champagne gold"}]}, "beach": {"name": "ビーチ・クルーズリゾートコーデ", "part1Label": "トップス / リゾートワンピ", "part2Label": "ボトムス（ワンピ時は自動統合）", "maleDefault": "Clean breezy summer resort casual (crisp white, sky-blue, or beige open-collar linen shirt or fitted tee with tailored resort shorts or linen trousers).", "presets": [{"l": "白フィット・ノースリサマーミニワンピ（麦わら帽持ち可）", "p": "a breezy crisp white fitted sleeveless summer resort mini sundress (optionally holding a woven straw hat, strictly NO sunglasses)"}, {"l": "白キャミ＋透け白シアーシャツ × デニムショーパン", "p": "a crisp white fitted camisole worn under an open airy sheer summer shirt paired with flattering light-blue denim shorts (strictly NO sunglasses)"}, {"l": "オーシャンブルー・オフショル × 白タイトミニ", "p": "a fresh ocean-blue fitted off-shoulder summer top paired with a crisp white fitted mini skirt (strictly NO sunglasses)"}, {"l": "ネイビー×白マリンボーダー × 白ハイウエストミニ", "p": "a chic navy-and-white striped nautical fitted ribbed top paired with a crisp white tailored high-waisted mini skirt (strictly NO sunglasses)"}, {"l": "コーラルピンク・ホルターネック × デニムミニ", "p": "a sun-kissed pastel coral fitted halter-neck summer top paired with a washed blue denim mini skirt (strictly NO sunglasses)"}, {"l": "ミント・リブミニワンピ（リゾートシック）", "p": "a fresh mint-green fitted sleeveless ribbed-knit resort mini dress accented with delicate gold jewelry (strictly NO sunglasses)"}], "part1": [{"l": "オフショルリゾートトップ", "p": "chic fitted off-shoulder resort top"}, {"l": "ホルターネックサマートップ", "p": "sleek fitted halter-neck summer top"}, {"l": "キャミ＋透けリゾートシャツ", "p": "fitted camisole under a breezy open sheer resort shirt"}, {"l": "マリン風ノースリブラウス", "p": "crisp fitted sleeveless marine blouse"}, {"l": "クロップドリブタンク", "p": "sleek cropped ribbed summer tank top"}, {"l": "ノースリ・リゾートミニワンピ（1枚完結）", "p": "glamorous fitted sleeveless summer resort mini sundress", "onepiece": true}], "part2": [{"l": "フィットデニムショーパン", "p": "fitted washed denim shorts"}, {"l": "デニムミニスカート", "p": "washed denim mini skirt"}, {"l": "サイドスリットタイトミニ", "p": "fitted mini tight skirt with a side slit"}, {"l": "マリン風プリーツミニ", "p": "cute nautical pleated mini skirt"}, {"l": "ハイウエストリゾートショーパン", "p": "tailored high-waisted resort shorts"}], "colors": [{"v": "white", "l": "白（クリスプホワイト）", "p": "crisp white"}, {"v": "ocean_blue", "l": "オーシャンブルー", "p": "fresh ocean blue"}, {"v": "navy", "l": "マリンネイビー", "p": "classic marine navy"}, {"v": "coral", "l": "パステルコーラル", "p": "soft pastel coral"}, {"v": "mint", "l": "ミント", "p": "fresh coastal mint"}, {"v": "yellow", "l": "ソフトイエロー", "p": "sunny pastel yellow"}, {"v": "ivory", "l": "シャンパンアイボリー", "p": "warm champagne ivory"}, {"v": "denim", "l": "ライトデニム", "p": "faded light denim"}]}, "library": {"name": "図書館・美術館 知的コーデ", "part1Label": "知的トップス / ワンピ", "part2Label": "ボトムス（ワンピ時は自動統合）", "maleDefault": "Refined smart-casual cultured wear (fine knit sweater or tailored blazer over a clean shirt in charcoal, navy, or beige).", "presets": [{"l": "白襟ブラウス＋ネイビー細カーデ × チェックミニ＋黒タイツ", "p": "a neat crisp white collared blouse layered under a slim navy cardigan paired with a refined plaid mini skirt and sheer black tights"}, {"l": "アイボリー・モックネックニット × 千鳥格子ミニ", "p": "a sleek ivory fitted ribbed mock-neck knit top paired with a classic houndstooth mini skirt and sheer black tights"}, {"l": "チャコール・襟付きニットミニワンピ", "p": "a polished charcoal-gray fitted collared knit mini dress with subtle pearl buttons"}, {"l": "ボルドー細ニット × ベージュタイトミニ", "p": "a refined deep-burgundy fine fitted knit top paired with a tailored beige high-waisted mini skirt"}, {"l": "フォレストグリーン・カーデ × 黒プリーツミニ＋黒タイツ", "p": "a cultured forest-green slim cardigan over an ivory top paired with a neat black pleated mini skirt and sheer black tights"}, {"l": "ネイビー・ミニマルノースリワンピ", "p": "a tailored minimalist deep-navy sleeveless intellectual-chic mini dress"}], "part1": [{"l": "襟ブラウス＋細身カーディガン", "p": "neat fitted collared blouse layered under a slim cardigan"}, {"l": "フィット・リブモックネック", "p": "sleek fitted ribbed mock-neck knit top"}, {"l": "ハイゲージ細身ニット", "p": "fine lightweight fitted knit top"}, {"l": "テーラード・ノースリブラウス", "p": "crisp tailored sleeveless intellectual blouse"}, {"l": "襟付きニットミニワンピ（1枚完結）", "p": "polished fitted collared knit mini dress", "onepiece": true}], "part2": [{"l": "チェック / 千鳥格子ミニ＋黒タイツ", "p": "refined plaid or houndstooth mini skirt paired with sheer black tights"}, {"l": "ハイウエストタイトミニ", "p": "tailored high-waisted fitted mini skirt with a subtle side slit"}, {"l": "クラシックプリーツミニ＋黒タイツ", "p": "neat classic pleated mini skirt paired with sheer black tights"}], "colors": [{"v": "ivory", "l": "アイボリー", "p": "warm ivory"}, {"v": "navy", "l": "ネイビー", "p": "classic deep navy"}, {"v": "charcoal", "l": "チャコール", "p": "refined charcoal"}, {"v": "beige", "l": "ベージュ", "p": "soft classic beige"}, {"v": "burgundy", "l": "ボルドー", "p": "deep burgundy"}, {"v": "forest", "l": "フォレストグリーン", "p": "rich forest green"}, {"v": "white", "l": "ホワイト", "p": "crisp white"}, {"v": "gray", "l": "ソフトグレー", "p": "soft heather gray"}]}, "night_bar": {"name": "ナイトバー・夜景デートコーデ", "part1Label": "夜トップス / ミニワンピ", "part2Label": "ボトムス（ワンピ時は自動統合）", "maleDefault": "Sleek refined adult evening wear (sharp tailored dark blazer in black/navy/charcoal over an open-collar shirt or fine turtleneck, or fitted dark button-down with sleeves lightly rolled).", "presets": [{"l": "白ノースリサテンブラウス × 黒サイドジッパーレザーミニ", "p": "a glossy crisp white fitted sleeveless satin blouse paired with a sleek black faux-leather mini tight skirt with a side zipper"}, {"l": "黒オフショルニット × ベージュスリットタイトミニ", "p": "an alluring black fitted off-shoulder knit top paired with a luxury beige fitted mini tight skirt with a side slit"}, {"l": "シャンパンアイボリー・シルクブラウス × 黒タイトミニ", "p": "a refined champagne-ivory draped sleeveless silk blouse paired with a luxury black fitted mini tight skirt with a side slit"}, {"l": "ボルドー・ホルターネック × 黒レザーミニ", "p": "a glamorous deep-burgundy fitted halter-neck top paired with a sleek black faux-leather mini skirt with a side slit"}, {"l": "パールホワイト・リブニット × ツイードミニ＋黒タイツ", "p": "a luminous pearl-white fitted sleeveless ribbed knit top paired with a chic black-and-white tweed mini skirt and sheer black tights"}, {"l": "漆黒サテン・ノースリイブニングミニワンピ", "p": "a sophisticated jet-black fitted sleeveless satin evening mini dress accented with delicate gold jewelry"}, {"l": "ネイビー・スクエアネック × 白タイトミニ", "p": "a chic midnight-navy fitted square-neck blouse paired with a crisp white high-waisted tailored mini skirt"}], "part1": [{"l": "ノースリ・サテン/シルクブラウス", "p": "glossy fitted sleeveless satin or silk blouse"}, {"l": "オフショル大人ニット", "p": "alluring fitted off-shoulder evening knit top"}, {"l": "ホルターネックトップス", "p": "sleek fitted halter-neck evening top"}, {"l": "ノースリ・リブニット", "p": "sleek fitted sleeveless ribbed knit top"}, {"l": "スクエアネック・イブニングブラウス", "p": "refined fitted square-neck blouse"}, {"l": "サテン/リブ・イブニングミニワンピ（1枚完結）", "p": "sophisticated fitted sleeveless satin or ribbed evening mini dress", "onepiece": true}], "part2": [{"l": "サイドジッパー付レザータイトミニ", "p": "sleek fitted faux-leather mini tight skirt with a side zipper"}, {"l": "サイドスリット入りタイトミニ", "p": "luxury fitted mini tight skirt with a side slit"}, {"l": "ハイウエスト・テーラードミニ", "p": "sleek high-waisted tailored evening mini skirt"}, {"l": "ツイードミニ＋黒タイツ", "p": "chic evening tweed mini skirt with sheer black tights"}, {"l": "ハイウエスト・ドレスショーパン", "p": "sleek tailored high-waisted evening dress shorts"}], "colors": [{"v": "black", "l": "ブラック", "p": "sleek jet black"}, {"v": "ivory", "l": "シャンパンアイボリー", "p": "luminous champagne ivory"}, {"v": "white", "l": "パールホワイト", "p": "pearl white"}, {"v": "burgundy", "l": "ボルドー / ワインレッド", "p": "deep wine burgundy"}, {"v": "navy", "l": "ミッドナイトネイビー", "p": "deep midnight navy"}, {"v": "beige", "l": "ベージュ", "p": "luxury camel beige"}, {"v": "dusty_pink", "l": "くすみピンク", "p": "sophisticated dusty rose pink"}, {"v": "emerald", "l": "エメラルドグリーン", "p": "rich emerald green"}, {"v": "silver", "l": "シルバーグレー", "p": "chic silver-gray"}]}, "onsen": {"name": "温泉旅館 浴衣コーデ", "part1Label": "旅館ゆかたスタイル", "part2Label": "帯・羽織アクセント", "singlePiece": true, "maleDefault": "Refined masculine Japanese ryokan yukata in deep indigo, charcoal, or muted navy with a neat dark obi (optional lightweight ryokan haori jacket).", "presets": [{"l": "セージグリーン旅館ゆかた × 生成り帯", "p": "a neatly and modestly worn soft sage-green Japanese ryokan yukata with a tidy warm-cream obi sash"}, {"l": "生成りアイボリー・ボタニカル柄ゆかた × 臙脂帯", "p": "a neatly worn warm cream-ivory Japanese ryokan yukata with subtle botanical prints and a muted wine-red obi sash"}, {"l": "くすみローズピンクゆかた × 紺羽織", "p": "a refined dusty-rose pink Japanese ryokan yukata with a tidy obi, casually layered with a neat lightweight navy ryokan haori jacket"}, {"l": "落ち着いた藍色ゆかた × 淡ベージュ帯", "p": "an authentic muted indigo-blue Japanese ryokan yukata with a tidy soft-beige obi sash"}, {"l": "淡ラベンダーグレーゆかた × 羽織スタイル", "p": "an elegant pale lavender-gray Japanese ryokan yukata neatly layered with a lightweight dark-gray ryokan haori jacket"}], "part1": [{"l": "すっきり着付けの温泉旅館ゆかた", "p": "neatly and modestly worn Japanese ryokan yukata"}, {"l": "繊細ボタニカル柄の旅館ゆかた", "p": "tasteful subtle botanical-print Japanese ryokan yukata"}, {"l": "モダン和柄の高級旅館ゆかた", "p": "upscale modern-traditional Japanese ryokan yukata"}], "part2": [{"l": "すっきり無地のコントラスト帯", "p": "a tidy contrasting obi sash"}, {"l": "旅館の軽やか羽織（はおり）重ね", "p": "a tidy obi sash layered with a neat lightweight ryokan haori jacket"}, {"l": "上品なグラデーション帯", "p": "an elegant soft gradient obi sash"}], "colors": [{"v": "sage", "l": "セージグリーン", "p": "soft sage green"}, {"v": "ivory", "l": "生成りアイボリー", "p": "warm cream ivory"}, {"v": "dusty_rose", "l": "くすみローズピンク", "p": "dusty rose pink"}, {"v": "indigo", "l": "落ち着いた藍色", "p": "muted indigo blue"}, {"v": "lavender", "l": "淡ラベンダーグレー", "p": "pale lavender-gray"}, {"v": "sky", "l": "くすみ水色", "p": "muted sky blue"}]}, "yukata": {"name": "夏祭り 浴衣コーデ", "part1Label": "夏祭り浴衣の柄・テイスト", "part2Label": "帯・和小物アクセント", "singlePiece": true, "maleDefault": "Sharp classic masculine Japanese summer festival yukata in deep navy, charcoal black, or dark indigo with a neat woven obi.", "presets": [{"l": "白地 × 藍色・紫の花柄浴衣 × 差し色帯", "p": "a neatly worn crisp white traditional Japanese summer yukata with elegant indigo and purple floral motifs and a stylish deep-wine obi sash"}, {"l": "パステルピンク桜花柄浴衣 × 白レース風帯", "p": "a soft pastel-pink Japanese summer yukata with delicate floral blossoms and a chic ivory-cream obi sash"}, {"l": "濃紺地 × 金＆赤の華やか夏花浴衣", "p": "a glamorous deep-navy Japanese summer yukata adorned with vibrant gold and crimson summer flowers and a contrasting gold-amber obi"}, {"l": "水色・朝顔柄の涼やか浴衣 × 淡ピンク帯", "p": "a refreshing sky-blue Japanese summer yukata featuring classic morning-glory motifs and a soft pink obi sash"}, {"l": "生成りモダンボタニカル浴衣 × くすみ帯", "p": "a trendy chic cream-ivory modern botanical-print Japanese summer yukata with a refined muted terracotta obi sash"}, {"l": "薄ラベンダー紫陽花柄浴衣 × 紺帯", "p": "a dreamy pale-lavender Japanese summer yukata with delicate hydrangea floral patterns and a neat deep-navy obi sash"}], "part1": [{"l": "王道・大輪夏花柄の浴衣", "p": "traditional Japanese summer yukata with elegant blooming summer floral motifs"}, {"l": "涼やか朝顔・紫陽花柄の浴衣", "p": "refreshing Japanese summer yukata with delicate morning-glory or hydrangea patterns"}, {"l": "モダン・ボタニカル和柄浴衣", "p": "chic modern botanical-print Japanese summer yukata"}, {"l": "レトロ大正ロマン風花柄浴衣", "p": "charming retro-modern Japanese floral summer yukata"}], "part2": [{"l": "華やかな対比色の帯", "p": "a stylish contrasting obi sash"}, {"l": "兵児帯（へこおび）ふんわり結び", "p": "a soft airy crinkled heko-obi sash"}, {"l": "帯締め＋レトロ丸うちわ持ち", "p": "a neat obi sash with delicate obijime cord (optionally holding a traditional round uchiwa fan)"}], "colors": [{"v": "white", "l": "白地", "p": "crisp white"}, {"v": "navy", "l": "濃紺", "p": "deep festival navy"}, {"v": "pink", "l": "パステルピンク", "p": "soft pastel pink"}, {"v": "sky", "l": "涼やか水色", "p": "refreshing sky blue"}, {"v": "lavender", "l": "ラベンダー", "p": "dreamy pale lavender"}, {"v": "ivory", "l": "生成りアイボリー", "p": "chic cream ivory"}, {"v": "black", "l": "大人ブラック", "p": "chic charcoal black"}]}, "tower": {"name": "タワマン夜景 ラグジュアリーコーデ", "part1Label": "夜ラウンジ・トップス / ローブ", "part2Label": "ボトムス（1枚完結時は自動統合）", "maleDefault": "Sleek refined adult evening casual (well-fitted black, navy, or charcoal button-down shirt with sleeves lightly rolled, or fine luxury dark knit sweater).", "presets": [{"l": "深紅×黒ツヤサテン・ラウンジローブ（上品結び）", "p": "a neatly and modestly worn silky deep-crimson and black satin yukata-style luxury lounge robe with a tidy waist sash"}, {"l": "シャンパンアイボリー・ツヤサテンブラウス × ラウンジショーパン", "p": "a glossy champagne-ivory draped satin blouse paired with sleek tailored luxury lounge shorts"}, {"l": "パールホワイト・オフショルニット × 黒タイトミニ", "p": "an alluring pearl-white fitted off-shoulder knit top paired with a sleek black fitted mini tight skirt"}, {"l": "くすみローズ・キャミ＋透けシルクカーデ × ショーパン", "p": "a dusty-rose fitted camisole lightly layered under an open sheer silk cardigan paired with neat fitted lounge shorts"}, {"l": "チャコール・リブニットノースリミニワンピ", "p": "a sleek charcoal-gray fitted ribbed-knit sleeveless luxury lounge mini dress"}, {"l": "ネイビー・ツヤサテンミニワンピ（大人シック）", "p": "a refined midnight-navy fitted sleeveless satin lounge mini dress"}], "part1": [{"l": "ツヤサテン・ラウンジローブ（1枚完結）", "p": "neatly and modestly worn silky satin luxury lounge robe with a tidy waist sash", "onepiece": true}, {"l": "ツヤサテン・ドレープブラウス", "p": "draped glossy satin luxury blouse"}, {"l": "大人オフショル・リブニット", "p": "chic fitted off-shoulder evening knit top"}, {"l": "キャミ＋透けシルクカーディガン", "p": "chic fitted camisole layered lightly under an open sheer silk cardigan"}, {"l": "フィット・リブニットミニワンピ（1枚完結）", "p": "sleek fitted ribbed-knit sleeveless evening mini dress", "onepiece": true}], "part2": [{"l": "テーラード・ラウンジショーパン", "p": "tailored fitted luxury lounge shorts"}, {"l": "サイドスリットタイトミニ", "p": "luxury fitted mini tight skirt with a side slit"}, {"l": "ハイウエスト・フィットミニ", "p": "sleek high-waisted fitted mini skirt"}], "colors": [{"v": "black", "l": "ブラック", "p": "sleek jet black"}, {"v": "ivory", "l": "シャンパンアイボリー", "p": "luminous champagne ivory"}, {"v": "white", "l": "パールホワイト", "p": "pearl white"}, {"v": "burgundy", "l": "ボルドー / ワインレッド", "p": "deep wine burgundy"}, {"v": "navy", "l": "ミッドナイトネイビー", "p": "deep midnight navy"}, {"v": "beige", "l": "ベージュ", "p": "luxury camel beige"}, {"v": "dusty_pink", "l": "くすみピンク", "p": "sophisticated dusty rose pink"}, {"v": "emerald", "l": "エメラルドグリーン", "p": "rich emerald green"}, {"v": "silver", "l": "シルバーグレー", "p": "chic silver-gray"}]}, "urban_cool": {"name": "都会クール・モードコーデ", "part1Label": "モードトップス / ワンピ", "part2Label": "モードボトムス（ワンピ時は自動統合）", "maleDefault": "Sharp monochrome Tokyo mode attire (structured black jacket or tailored minimalist shirt with sleek dark trousers).", "presets": [{"l": "白ロールアップタイトシャツ × 黒レザーミニ＋黒タイツ", "p": "a crisp tailored white fitted blouse with rolled sleeves paired with a sleek black faux-leather mini skirt, sheer black tights, and ankle boots"}, {"l": "黒リブモックネック × チャコールスリットタイトミニ", "p": "a sharp jet-black fitted ribbed mock-neck top paired with a tailored charcoal high-waisted mini skirt with a side slit"}, {"l": "クロップド黒ジャケット × 白インナー × 黒プリーツミニ", "p": "a cropped structured black mode blazer layered over a crisp white fitted inner top paired with a sharp black pleated mini skirt and ankle boots"}, {"l": "トープ・スクエアネック × 黒ハイウエストショーパン", "p": "a cool taupe fitted square-neck mode top paired with sharp black tailored high-waisted shorts and sheer black tights"}, {"l": "黒ミニマル・スリムベルト付モードミニワンピ", "p": "a sharp minimalist jet-black fitted architectural mini dress accented with a slim leather belt and sleek ankle boots"}], "part1": [{"l": "テーラード・タイトシャツ", "p": "crisp tailored fitted mode blouse"}, {"l": "フィット・リブモックネック", "p": "sleek fitted ribbed mock-neck top"}, {"l": "クロップド構造ジャケット＋インナー", "p": "cropped structured mode jacket layered over a fitted inner top"}, {"l": "スクエアネック・モードトップ", "p": "sharp fitted square-neck mode top"}, {"l": "スリムベルト付モードミニワンピ（1枚完結）", "p": "sharp minimalist fitted architectural mini dress accented with a slim leather belt", "onepiece": true}], "part2": [{"l": "黒フェイクレザータイトミニ", "p": "sleek black faux-leather fitted mini skirt"}, {"l": "スリット入りテーラードミニ＋黒タイツ", "p": "sharp high-waisted tailored mini skirt with a side slit and sheer black tights"}, {"l": "構造プリーツミニ＋アンクルブーツ", "p": "structured mode pleated mini skirt with sleek ankle boots"}, {"l": "モノトーン・ハイウエストショーパン", "p": "tailored monochrome high-waisted mode shorts"}], "colors": [{"v": "black", "l": "ジェットブラック", "p": "jet black"}, {"v": "white", "l": "クリスプホワイト", "p": "crisp white"}, {"v": "charcoal", "l": "チャコール", "p": "sharp charcoal"}, {"v": "taupe", "l": "トープグレー", "p": "cool taupe"}, {"v": "silver_gray", "l": "シルバーグレー", "p": "sleek silver-gray"}, {"v": "navy", "l": "ディープネイビー", "p": "deep midnight navy"}]}, "marunouchi": {"name": "秋丸の内 ジャケットコーデ", "part1Label": "ジャケット＆インナー", "part2Label": "秋ミニスカート", "maleDefault": "Polished Tokyo autumn business-casual (tailored navy/charcoal blazer or camel coat over a crisp shirt or turtleneck).", "presets": [{"l": "キャメル・テーラードジャケット × 白ブラウス × 同色ミニ＋黒タイツ", "p": "a neatly tailored camel fitted blazer worn over a crisp white blouse, paired with a matching camel tailored mini skirt with a side slit and sheer black tights"}, {"l": "ライトベージュ・ジャケット × アイボリーリブ × プリーツミニ＋黒タイツ", "p": "a light-beige fitted tailored jacket over an ivory ribbed mock-neck knit paired with a structured pleated mini skirt and sheer black tights"}, {"l": "千鳥格子チェックジャケット × 黒タートル × 黒タイトミニ＋黒タイツ", "p": "a sophisticated houndstooth-check fitted blazer worn over a sleek black fine turtleneck paired with a black tailored mini skirt and sheer black tights"}, {"l": "ネイビー・ブレザー × 白シルク × チャコールミニ＋黒タイツ", "p": "an executive-chic deep-navy fitted blazer over a white silk top paired with a tailored charcoal mini skirt and sheer black tights"}, {"l": "チャコール・セットアップ（ジャケット × スリットタイトミニ＋黒タイツ）", "p": "a polished warm-charcoal fitted blazer and matching tailored mini tight skirt with a side slit, crisp white inner blouse, and sheer black tights"}], "part1": [{"l": "テーラードジャケット＋白ブラウス", "p": "neatly tailored fitted autumn blazer worn over a crisp white blouse"}, {"l": "テーラードジャケット＋細リブタートル", "p": "tailored fitted autumn blazer layered over a fine ribbed turtleneck knit"}, {"l": "ダブルブレストジャケット＋シルクインナー", "p": "chic double-breasted fitted autumn jacket over a smooth silk top"}, {"l": "千鳥格子チェックジャケット＋シンプルインナー", "p": "refined houndstooth-check fitted jacket over a clean fitted inner top"}], "part2": [{"l": "スリット入りテーラードミニ＋黒タイツ", "p": "matching tailored fitted mini skirt with a side slit and sheer black tights"}, {"l": "ハイウエスト・タイトミニ＋黒タイツ", "p": "sleek high-waisted tailored autumn mini skirt with sheer black tights"}, {"l": "きれいめプリーツミニ＋黒タイツ", "p": "refined structured pleated mini skirt with sheer black tights"}], "colors": [{"v": "camel", "l": "キャメル", "p": "classic autumn camel"}, {"v": "beige", "l": "ライトベージュ", "p": "warm light beige"}, {"v": "charcoal", "l": "チャコール", "p": "warm charcoal"}, {"v": "navy", "l": "ネイビー", "p": "executive navy"}, {"v": "ivory", "l": "アイボリー", "p": "refined ivory"}, {"v": "brown", "l": "モカブラウン", "p": "rich autumn mocha brown"}]}, "sakura": {"name": "春桜・パステルデートコーデ", "part1Label": "春トップス / ワンピ", "part2Label": "春ミニスカート（ワンピ時は自動統合）", "maleDefault": "Fresh spring casual date wear (light beige trench/overshirt or navy cardigan over a crisp white shirt/tee).", "presets": [{"l": "ブラッシュピンク春ニット × 白プリーツミニ", "p": "a soft blush-pink fitted lightweight spring knit top paired with a crisp white pleated mini skirt"}, {"l": "クロップド・ベージュトレンチ × 白リブ × デニムミニ", "p": "a cropped light-beige spring trench coat worn open over a crisp white ribbed knit paired with a washed blue denim mini skirt"}, {"l": "白シアー袖ブラウス × パステルツイードミニ", "p": "a delicate crisp white fitted sheer-sleeve spring blouse paired with a chic pastel-pink tweed mini skirt"}, {"l": "淡ラベンダー・花柄シフォン春ミニワンピ", "p": "a flattering pale-lavender floral chiffon fitted spring mini dress"}, {"l": "パステルブルー・カーデ × アイボリータイトミニ", "p": "a soft pastel-blue light spring cardigan over an ivory top paired with an ivory tailored high-waisted mini skirt"}, {"l": "アイボリー・スクエアネック × ミントプリーツミニ", "p": "a warm ivory fitted square-neck spring blouse paired with a fresh mint-green pleated mini skirt"}], "part1": [{"l": "春ライトリブニット", "p": "fitted lightweight spring knit top"}, {"l": "透けシアー袖春ブラウス", "p": "delicate fitted sheer-sleeve spring blouse"}, {"l": "クロップドトレンチ＋リブインナー", "p": "open cropped spring trench coat over a fitted ribbed knit"}, {"l": "スクエアネック春ブラウス", "p": "chic fitted square-neck spring blouse"}, {"l": "花柄シフォン春ミニワンピ（1枚完結）", "p": "flattering fitted floral chiffon spring mini dress", "onepiece": true}], "part2": [{"l": "春プリーツミニスカート", "p": "cute spring pleated mini skirt"}, {"l": "春ツイードミニスカート", "p": "sleek spring tweed mini skirt"}, {"l": "ハイウエスト・タイトミニ", "p": "tailored high-waisted spring mini skirt"}, {"l": "ライトウォッシュデニムミニ", "p": "light washed denim mini skirt"}], "colors": [{"v": "blush_pink", "l": "ブラッシュピンク", "p": "soft blush pink"}, {"v": "ivory", "l": "アイボリー", "p": "airy ivory"}, {"v": "white", "l": "ホワイト", "p": "crisp white"}, {"v": "pastel_blue", "l": "パステルブルー", "p": "soft pastel blue"}, {"v": "lavender", "l": "ラベンダー", "p": "soft spring lavender"}, {"v": "beige", "l": "ライトベージュ", "p": "light spring beige"}, {"v": "mint", "l": "ミント", "p": "fresh pastel mint"}]}, "gal": {"name": "ギャル・Y2K・ストリートコーデ", "part1Label": "Y2Kトップス / ワンピ", "part2Label": "ボトムス（ワンピ時は自動統合）", "maleDefault": "Trendy clean street-casual hangout wear (relaxed fitted dark tee, denim jacket, or zip hoodie with casual pants).", "presets": [{"l": "白ちびT × ローライズデニムミニ＋厚底＆ルーズソックス", "p": "a crisp white fitted cropped Y2K baby tee paired with a low-rise washed denim mini skirt, statement belt, and chunky platform sneakers with stylish loose socks (hoop earrings, NO sunglasses)"}, {"l": "ホットピンク・オフショル × ダメージデニムショーパン", "p": "a bold hot-pink fitted off-shoulder knit top paired with distressed fitted denim shorts and gold hoop earrings (NO sunglasses)"}, {"l": "黒ジップパーカー(前開け)×白タンク × カーゴミニ", "p": "a cropped black zip-up hoodie worn open over a white fitted ribbed tank top paired with a trendy khaki cargo mini skirt (hoop earrings, NO sunglasses)"}, {"l": "黒ホルターネック × ゼブラ/レオパードアクセント・タイトミニ", "p": "a sleek black fitted halter-neck cropped top paired with a playful subtle leopard-accent mini tight skirt and hoop earrings (NO sunglasses)"}, {"l": "サニーイエロー・リブタンク × デニムミニ（西海岸ギャル）", "p": "a bright sunny-yellow sleek cropped ribbed tank top with a plaid shirt tied casually at her waist paired with a washed denim mini skirt and gold hoops (NO sunglasses)"}, {"l": "パイピング入りスポーティY2Kボディコンミニワンピ", "p": "a trendy black-and-white sporty-chic fitted Y2K ribbed mini dress with sleek piping accents and layered silver chain necklaces (NO sunglasses)"}], "part1": [{"l": "クロップドちびT（ベイビーT）", "p": "fitted cropped Y2K baby tee"}, {"l": "Y2Kオフショルニット", "p": "chic fitted off-shoulder Y2K knit top"}, {"l": "ホルターネック・クロップド", "p": "sleek fitted halter-neck cropped top"}, {"l": "クロップドジップパーカー＋タンク", "p": "cropped zip-up hoodie worn open over a fitted ribbed tank top"}, {"l": "Y2Kキャミソール", "p": "trendy fitted Y2K camisole"}, {"l": "Y2Kリブ・ミニワンピ（1枚完結）", "p": "trendy fitted sleeveless Y2K ribbed mini dress", "onepiece": true}], "part2": [{"l": "ローライズ・デニムミニ", "p": "low-rise washed denim mini skirt with a statement belt"}, {"l": "ダメージデニムショーパン", "p": "distressed fitted denim shorts"}, {"l": "Y2Kプリーツミニ＋ルーズソックス", "p": "cute pleated Y2K mini skirt with stylish loose socks and platform shoes"}, {"l": "トレンド・カーゴミニスカート", "p": "trendy cargo mini skirt"}, {"l": "サイドスリット・タイトミニ", "p": "sleek fitted mini tight skirt with a side slit"}], "colors": [{"v": "black", "l": "ブラック", "p": "edgy jet black"}, {"v": "white", "l": "ホワイト", "p": "crisp white"}, {"v": "hot_pink", "l": "ホットピンク", "p": "bold hot pink"}, {"v": "denim", "l": "ウォッシュデニム", "p": "faded blue denim"}, {"v": "yellow", "l": "サニーイエロー", "p": "bright sunny yellow"}, {"v": "lilac", "l": "パステルライラック", "p": "trendy pastel lilac"}, {"v": "khaki", "l": "カーキ", "p": "street khaki"}, {"v": "red", "l": "レッド", "p": "vibrant street red"}]}, "winter": {"name": "冬イルミ・秋冬デートコーデ", "part1Label": "冬ニット・コート / ワンピ", "part2Label": "冬ミニ＋タイツ（ワンピ時は自動統合）", "maleDefault": "Sharp warm winter date coat (tailored camel, charcoal, black, or navy wool chesterfield coat over a fine turtleneck or knit sweater, optional neat scarf).", "presets": [{"l": "雪白オフショルニット × ツイードミニ＋黒タイツ＆ロングブーツ", "p": "a cozy snow-white fitted off-shoulder winter knit sweater paired with a chic tweed mini skirt, sheer black tights, and stylish knee-high boots"}, {"l": "ファー付クロップド白コート × リブタートル × 黒プリーツミニ＋タイツ", "p": "a chic open cropped white fur-trimmed winter coat over a fitted turtleneck knit paired with a black wool pleated mini skirt and sheer black tights"}, {"l": "ふわふわピンク・モヘアニット × グレーチェックミニ＋タイツ", "p": "a soft fluffy pastel-pink fitted mohair knit top paired with a winter gray plaid mini skirt, sheer black tights, and ankle boots"}, {"l": "キャメル・ショートウールコート × アイボリータイトミニ＋黒タイツ", "p": "a tailored camel short wool coat worn open over a cream knit paired with a fitted ivory winter mini skirt and sheer black tights"}, {"l": "ワインレッド・リブタートル冬ミニワンピ＋マフラー＆黒タイツ", "p": "a cozy deep wine-red fitted ribbed-knit turtleneck winter mini dress paired with sheer black tights, tall boots, and a plush cream scarf loosely wrapped around her neck"}, {"l": "アイボリー・オフショル冬ニットワンピ＋黒タイツ＆ブーツ", "p": "a flattering ivory fitted off-shoulder winter knit mini dress paired with sheer black tights and sleek boots"}, {"l": "ソフトピンク・カーデ＋白ブラウス × 黒レザーミニ＋黒タイツ（映画館向け）", "p": "a soft pastel-pink cropped knit cardigan layered over a crisp white blouse paired with a sleek black faux-leather mini skirt and sheer black tights"}], "part1": [{"l": "ふわふわオフショル冬ニット", "p": "cozy fitted off-shoulder winter knit sweater"}, {"l": "ふわふわモヘア / アンゴラニット", "p": "soft fluffy mohair fitted knit top"}, {"l": "ファー付ショートコート＋タートル", "p": "open chic cropped fur-trimmed winter coat over a fitted ribbed turtleneck"}, {"l": "ショートウールコート＋リブニット", "p": "open tailored short wool coat over a fitted knit top"}, {"l": "タートルリブ冬ミニワンピ（1枚完結）", "p": "cozy fitted ribbed-knit turtleneck winter mini dress paired with sheer black tights and boots", "onepiece": true}], "part2": [{"l": "冬ツイードミニ＋黒タイツ＆ブーツ", "p": "winter tweed mini skirt paired with sheer black tights and knee-high boots"}, {"l": "ウールプリーツミニ＋黒タイツ", "p": "cute winter wool pleated mini skirt paired with sheer black tights"}, {"l": "テーラード冬タイトミニ＋黒タイツ", "p": "fitted tailored winter mini skirt paired with sheer black tights and ankle boots"}, {"l": "ウールショーパン＋黒タイツ＆ブーツ", "p": "high-waisted wool shorts paired with sheer black tights and tall boots"}], "colors": [{"v": "snow_white", "l": "スノーホワイト", "p": "pure snow white"}, {"v": "ivory", "l": "アイボリー", "p": "warm cream ivory"}, {"v": "camel", "l": "キャメル", "p": "warm winter camel"}, {"v": "soft_pink", "l": "ソフトピンク", "p": "soft winter pink"}, {"v": "wine_red", "l": "ワインレッド", "p": "rich wine red"}, {"v": "charcoal", "l": "チャコール", "p": "cozy charcoal"}, {"v": "black", "l": "ブラック", "p": "sleek black"}, {"v": "light_gray", "l": "ライトグレー", "p": "soft winter gray"}]}, "ski_hotel": {"name": "スキーホテル（館内冬服／客室軽装）", "part1Label": "トップス / ワンピ", "part2Label": "ボトムス（ワンピ時は自動統合）", "maleDefault": "Smart-casual winter resort indoor wear (fine knit sweater or turtleneck in navy/charcoal/camel for lobby/corridor/restaurant, OR relaxed light indoor tee/thin knit for heated guest room).", "presets": [{"l": "【館内用】雪白オフショルニット × ツイードミニ＋黒タイツ", "p": "a cozy snow-white fitted off-shoulder winter knit sweater paired with a chic winter tweed mini skirt and sheer black tights (indoor winter resort chic, NO ski jacket)"}, {"l": "【館内用】アイスブルー・リブニット × 黒スリットミニ＋タイツ", "p": "a soft ice-blue fitted ribbed winter knit top paired with a black fitted mini tight skirt with a side slit and sheer black tights (NO ski jacket)"}, {"l": "【館内用】ワインレッド・フィット冬ニットミニワンピ＋黒タイツ", "p": "a flattering wine-red fitted ribbed-knit winter mini dress paired with sheer black tights (NO ski jacket)"}, {"l": "【館内用】ピンクカーデ＋白ブラウス × プリーツミニ＋黒タイツ", "p": "a soft pink knit cardigan over a delicate white blouse paired with a winter pleated mini skirt and sheer black tights (NO ski jacket)"}, {"l": "【暖房客室用】白フィットキャミ＋薄手カーデ × ルームショーパン", "p": "a crisp white fitted camisole lightly layered under an open thin beige cardigan paired with cozy fitted room shorts (warm heated guestroom contrast against snow outside)"}, {"l": "【暖房客室用】アイボリー半袖リブニット × タイトミニ（素足）", "p": "a warm ivory fitted short-sleeve ribbed knit top paired with a cute fitted mini skirt (cozy heated guestroom outfit contrasting with snowy outside)"}], "part1": [{"l": "【館内】オフショル冬ニット", "p": "cozy fitted off-shoulder winter knit sweater (NO ski jacket)"}, {"l": "【館内】フィットタートルニット", "p": "sleek fitted turtleneck knit sweater (NO ski jacket)"}, {"l": "【館内】フィット冬ニットミニワンピ（1枚完結）", "p": "flattering fitted ribbed-knit winter mini dress with sheer black tights (NO ski jacket)", "onepiece": true}, {"l": "【客室軽装】フィットキャミ＋薄手カーデ", "p": "chic fitted camisole lightly layered under an open thin cardigan (warm heated roomwear)"}, {"l": "【客室軽装】ノースリ/半袖リブニット", "p": "light fitted sleeveless or short-sleeve ribbed knit top (warm heated roomwear)"}], "part2": [{"l": "【館内】スリットタイトミニ＋黒タイツ", "p": "fitted mini tight skirt with a subtle side slit and sheer black tights"}, {"l": "【館内】冬ツイード/プリーツミニ＋黒タイツ", "p": "winter tweed or pleated mini skirt with sheer black tights"}, {"l": "【客室軽装】フィットルームショーパン", "p": "fitted cozy room shorts"}, {"l": "【客室軽装】軽やかミニスカート", "p": "cute fitted mini skirt"}], "colors": [{"v": "snow_white", "l": "スノーホワイト", "p": "snow white"}, {"v": "ivory", "l": "アイボリー", "p": "warm ivory"}, {"v": "soft_pink", "l": "ソフトピンク", "p": "soft blush pink"}, {"v": "ice_blue", "l": "アイスブルー", "p": "pastel ice blue"}, {"v": "camel", "l": "キャメル", "p": "warm camel"}, {"v": "wine_red", "l": "ワインレッド", "p": "rich wine red"}, {"v": "charcoal", "l": "チャコール", "p": "refined charcoal"}, {"v": "black", "l": "ブラック", "p": "sleek black"}]}, "netcafe": {"name": "ネットカフェ・リラックスデートコーデ", "part1Label": "トップス（靴脱ぎリラックス）", "part2Label": "ボトムス", "maleDefault": "Comfortable clean casual date wear (neat fitted t-shirt, soft casual knit, light hoodie, or unbuttoned overshirt over a tee with casual pants, shoes off).", "presets": [{"l": "アイボリー・リブニット × デニムミニ（靴脱ぎ）", "p": "a soft ivory fitted ribbed knit top paired with a washed blue denim mini skirt (shoes off in the full-flat booth)"}, {"l": "パステルピンク・オフショルニット × チェックプリーツミニ", "p": "a cute pastel-pink fitted off-shoulder knit top paired with a plaid pleated mini skirt and neat socks (shoes off)"}, {"l": "白キャミ＋ベージュ薄手カーデ × フィットショーパン", "p": "a crisp white fitted camisole layered under an open soft beige cardigan paired with fitted casual shorts (shoes off)"}, {"l": "チャコール・フィットTシャツ × グレータイトミニ＋黒タイツ", "p": "a neat charcoal fitted t-shirt paired with a soft gray fitted mini tight skirt and sheer black tights (shoes off)"}, {"l": "水色カジュアルブラウス × 白プリーツミニ", "p": "a fresh sky-blue fitted casual blouse paired with a crisp white pleated mini skirt (shoes off)"}], "part1": [{"l": "フィットリブニット", "p": "soft fitted ribbed knit top"}, {"l": "オフショルリラックスニット", "p": "fitted off-shoulder casual knit top"}, {"l": "キャミ＋薄手カーディガン", "p": "chic fitted camisole layered under an open light cardigan"}, {"l": "きれいめフィットTシャツ", "p": "neat fitted casual t-shirt"}, {"l": "カジュアルデートブラウス", "p": "cute fitted casual blouse"}], "part2": [{"l": "プリーツミニスカート（靴脱ぎ）", "p": "cute pleated mini skirt (shoes off)"}, {"l": "ウォッシュデニムミニ（靴脱ぎ）", "p": "washed denim mini skirt (shoes off)"}, {"l": "タイトミニ＋黒タイツ（靴脱ぎ）", "p": "fitted mini tight skirt with sheer black tights (shoes off)"}, {"l": "フィットショーパン（靴脱ぎ）", "p": "fitted casual shorts (shoes off)"}], "colors": [{"v": "white", "l": "白（クリスプホワイト）", "p": "crisp white"}, {"v": "ivory", "l": "アイボリー", "p": "warm ivory"}, {"v": "beige", "l": "ベージュ", "p": "soft beige"}, {"v": "pink", "l": "パステルピンク", "p": "soft pastel pink"}, {"v": "skyblue", "l": "ライトブルー", "p": "soft sky blue"}, {"v": "mint", "l": "ミントグリーン", "p": "fresh mint green"}, {"v": "navy", "l": "ネイビー", "p": "classic navy blue"}, {"v": "charcoal", "l": "チャコール", "p": "refined charcoal gray"}, {"v": "black", "l": "ブラック", "p": "sleek black"}, {"v": "denim", "l": "ライトデニム", "p": "light washed blue denim"}]}, "rainy": {"name": "レイニー都会・雨の日シックコーデ", "part1Label": "アウター・トップス / ワンピ", "part2Label": "ボトムス＋ブーツ（ワンピ時は自動統合）", "maleDefault": "Sharp clean rainy-day city attire (tailored beige, charcoal, or navy trench/mac coat or sleek dark jacket over a crisp shirt or fine knit with dark trousers).", "presets": [{"l": "ベージュ・ショートトレンチ × 白ブラウス × 黒タイトミニ＋レインブーツ", "p": "a fitted cropped beige trench coat worn open over a crisp white blouse paired with a black tailored mini skirt, sheer black tights, and sleek waterproof ankle boots"}, {"l": "ネイビー・ショートトレンチ × アイボリーニット × プリーツミニ＋ロングレインブーツ", "p": "a sleek deep-navy cropped trench coat over an ivory ribbed knit paired with a structured pleated mini skirt and chic knee-high rain boots"}, {"l": "白シアーアクセントブラウス × 黒レザーミニ＋アンクルブーツ", "p": "a delicate crisp white sheer-accent fitted blouse paired with a sleek black faux-leather mini skirt and stylish waterproof ankle boots"}, {"l": "チャコール軽ジャケット × ペールブルーニット × タイトミニ＋タイツ", "p": "a structured charcoal light jacket over a pale-blue sleeveless knit paired with a tailored mini skirt with a side slit and sheer black tights"}, {"l": "ブラック・スリムベルト付襟ミニワンピ＋レインアンクルブーツ", "p": "a sleek jet-black fitted collared mini dress with a slim belt paired with stylish waterproof ankle boots"}], "part1": [{"l": "ショートトレンチ＋白ブラウス", "p": "fitted cropped tailored trench coat worn open over a crisp white blouse"}, {"l": "ショートトレンチ＋リブニット", "p": "fitted cropped tailored trench coat worn open over a fitted ribbed knit top"}, {"l": "ライトジャケット＋ノースリニット", "p": "light structured jacket layered over a sleek sleeveless knit"}, {"l": "シアーアクセント・ブラウス", "p": "delicate fitted sheer-accent blouse"}, {"l": "ベルト付襟ミニワンピ（1枚完結）", "p": "sleek fitted collared rain-chic mini dress with a slim belt and stylish ankle rain boots", "onepiece": true}], "part2": [{"l": "スリットタイトミニ＋防水アンクルブーツ", "p": "fitted tailored mini skirt with a side slit and sleek waterproof ankle boots"}, {"l": "黒レザーミニ＋黒タイツ＆ブーツ", "p": "sleek black faux-leather mini skirt with sheer black tights and waterproof ankle boots"}, {"l": "プリーツミニ＋ロングレインブーツ", "p": "structured pleated mini skirt paired with chic knee-high rain boots"}, {"l": "ハイウエストショーパン＋防水ブーツ", "p": "tailored high-waisted shorts paired with sleek waterproof boots"}], "colors": [{"v": "beige", "l": "ベージュ", "p": "classic trench beige"}, {"v": "black", "l": "ブラック", "p": "sleek jet black"}, {"v": "navy", "l": "ネイビー", "p": "refined deep navy"}, {"v": "white", "l": "クリスプホワイト", "p": "crisp white"}, {"v": "charcoal", "l": "チャコール", "p": "cool charcoal"}, {"v": "pale_blue", "l": "ペールブルー", "p": "rainy pale blue"}, {"v": "ivory", "l": "アイボリー", "p": "soft ivory"}]}, "maid": {"name": "洋館クラシカルメイド", "part1Label": "クラシカルドレス仕様", "part2Label": "エプロン＆ヘッドドレス", "singlePiece": true, "maleDefault": "Refined classical gentleman attire (tailored charcoal or navy vest/jacket over a crisp white shirt).", "presets": [{"l": "【王道】マット黒・上品膝丈クラシカルメイド × 白レースエプロン", "p": "an authentic upscale matte-black tailored classical Victorian-inspired knee-length maid dress with crisp white Peter Pan collar, pressed white cotton-and-lace bib apron, thin white lace headband, black sheer stockings, and Mary Jane shoes"}, {"l": "マット黒・上品ミニ丈クラシカルメイド × 細レースカチューシャ", "p": "a refined matte-black tailored fitted mini-length classical antique maid dress with crisp white collar, neat white lace waist apron, delicate thin white lace headband, and sheer black stockings"}, {"l": "ディープネイビー・クラシカルメイド × 白リボンカチューシャ", "p": "an aristocratic deep-navy tailored classical antique maid dress with delicate white lace trim, crisp white bib apron, neat white satin ribbon headband, and Mary Jane shoes"}, {"l": "チャコールグレー・クラシカルメイド × アンティークレースエプロン", "p": "a refined rich charcoal-gray tailored classical mansion maid dress with fine vintage white lace collar, pressed white cotton-and-lace apron, and sheer black stockings"}, {"l": "ディープボルドー・貴族館メイド × 白レースエプロン", "p": "an elegant deep-burgundy tailored classical Victorian mansion maid dress with crisp white Peter Pan collar, pressed white lace-trimmed apron, and delicate thin white lace headband"}], "part1": [{"l": "上品膝丈・クラシカルパフ袖メイドドレス", "p": "authentic upscale tailored classical knee-length antique maid dress with subtle structured puff sleeves and crisp white Peter Pan collar"}, {"l": "洗練フィットミニ丈・クラシカルメイドドレス", "p": "refined tailored fitted mini-length classical antique maid dress with neat short sleeves and crisp white collar"}, {"l": "レース縁取り・クラシカルサロンメイドドレス", "p": "delicate fine-lace-trimmed classical European tea-salon maid dress"}], "part2": [{"l": "白コットンレース胸当てエプロン＋極細カチューシャ", "p": "a crisp pressed white cotton-and-lace bib apron and delicate thin white lace headband (keeping her hairstyle clearly visible)"}, {"l": "白ウエストレースエプロン＋サテンリボン", "p": "a crisp white lace-trimmed waist apron and neat satin ribbon headband"}, {"l": "フリル控えめアンティークエプロン＋黒ストッキング", "p": "an understated aristocratic white cotton apron, delicate lace headband, and sheer black stockings"}], "colors": [{"v": "black", "l": "マットブラック（王道）", "p": "matte jet black"}, {"v": "navy", "l": "ディープネイビー", "p": "aristocratic deep navy"}, {"v": "charcoal", "l": "チャコールグレー", "p": "rich charcoal gray"}, {"v": "burgundy", "l": "ディープボルドー", "p": "refined deep burgundy"}, {"v": "forest", "l": "アンティークグリーン", "p": "muted antique dark green"}]}, "nurse": {"name": "ナース・クリニック制服", "part1Label": "ナース制服タイプ", "part2Label": "カーディガン・アクセント", "singlePiece": true, "maleDefault": "Clean neat everyday smart-casual wear (fitted crisp shirt or fine knit sweater with tailored trousers).", "presets": [{"l": "【王道固定】淡いペールピンク・モダンナースワンピ", "p": "a clean authentic flattering modern Japanese short-sleeve nurse one-piece dress uniform in soft pale pink (neatly tailored fitted silhouette, realistic medical clinic attire, strictly NO pants)"}, {"l": "淡ピンクナースワンピ × 白カーデ羽織り（休憩室風）", "p": "a clean modern Japanese short-sleeve pale-pink nurse one-piece dress uniform casually layered with a neat lightweight white knit cardigan during a staff break"}, {"l": "淡ピンクナースワンピ × アイボリーカーデ羽織り", "p": "a soft pale-pink tailored Japanese short-sleeve nurse one-piece dress uniform layered with a soft ivory knit cardigan"}, {"l": "クリスプホワイト × ピンクパイピング・ナースワンピ", "p": "a clean authentic crisp white modern Japanese short-sleeve nurse one-piece dress uniform accented with subtle pale-pink collar piping"}, {"l": "ペールミント・清潔感モダンナースワンピ", "p": "a clean authentic soft pale-mint modern Japanese short-sleeve nurse one-piece dress uniform with a neat tailored collar"}], "part1": [{"l": "モダン半袖ナースワンピース（定番）", "p": "clean authentic modern Japanese short-sleeve tailored nurse one-piece dress uniform (strictly NO pants)"}, {"l": "すっきりジップ襟ナースワンピース", "p": "neatly tailored modern Japanese zip-collar short-sleeve nurse one-piece dress uniform (strictly NO pants)"}, {"l": "上品パイピング襟ナースワンピース", "p": "refined subtle-piping-collar modern Japanese short-sleeve nurse one-piece dress uniform (strictly NO pants)"}], "part2": [{"l": "羽織りなし（すっきり制服のみ）", "p": "neat crisp styling with no outerwear"}, {"l": "白ニットカーディガン羽織り（休憩風）", "p": "casually layered with a neat lightweight crisp white knit cardigan"}, {"l": "アイボリーカーディガン羽織り", "p": "casually layered with a soft lightweight ivory knit cardigan"}], "colors": [{"v": "pale_pink", "l": "淡ペールピンク（王道）", "p": "soft pale pink"}, {"v": "white", "l": "清潔ホワイト", "p": "crisp hygienic white"}, {"v": "pale_mint", "l": "淡ミントグリーン", "p": "soft pale mint"}, {"v": "pale_blue", "l": "淡サックスブルー", "p": "soft pale sky blue"}, {"v": "ivory", "l": "優しいアイボリー", "p": "warm soft ivory"}]}, "morning_hotel": {"name": "朝ホテル・爽やかリラックス", "part1Label": "朝ルームウェア・トップス", "part2Label": "ボトムス（ワンピ時は自動統合）", "maleDefault": "Clean relaxed morning hotel attire (crisp soft white, light gray, or pale-blue cotton t-shirt or casual unbuttoned light shirt over a clean tee with relaxed pants/shorts).", "presets": [{"l": "清潔な白コットンシャツ × フィットルームショーパン", "p": "a clean slightly relaxed crisp white cotton button-up shirt worn neatly and modestly paired with cozy tailored lounge shorts"}, {"l": "ペールブルー・コットンシャツ × 白ルームショーパン", "p": "a fresh pale sky-blue cotton button-up shirt worn neatly paired with crisp white cozy lounge shorts"}, {"l": "パールアイボリー・リブキャミ × ふわふわカーデ × ショーパン", "p": "a pearl-ivory fitted ribbed knit camisole layered casually with a plush lightweight pastel cardigan and neat cozy lounge shorts"}, {"l": "ソフトピンク・コットン朝ラウンジミニワンピ", "p": "a clean soft pastel-pink ribbed-cotton morning hotel lounge mini dress with a neat modest neckline"}, {"l": "白半袖ニット × オートミールベージュ・ニットミニ", "p": "a crisp white soft fitted short-sleeve morning tee paired with a cozy warm oatmeal-beige soft knit mini skirt"}], "part1": [{"l": "清潔リラックス・コットンボタンシャツ", "p": "clean slightly relaxed cotton button-up shirt worn neatly and modestly"}, {"l": "リブキャミ＋ふわふわカーディガン", "p": "comfortable fitted ribbed knit camisole layered casually with a plush lightweight cardigan"}, {"l": "やわらか半袖モーニングT", "p": "soft fitted short-sleeve morning lounge tee"}, {"l": "リブコットン朝ラウンジミニワンピ（1枚完結）", "p": "clean soft ribbed-cotton morning lounge mini dress with a neat modest neckline", "onepiece": true}], "part2": [{"l": "フィット・ラウンジショーパン", "p": "neat tailored cozy lounge shorts"}, {"l": "やわらかニットミニスカート", "p": "soft cozy knit mini skirt"}, {"l": "コットンリラックスミニ", "p": "clean light cotton morning mini skirt"}], "colors": [{"v": "white", "l": "クリスプホワイト", "p": "crisp white"}, {"v": "ivory", "l": "パールアイボリー", "p": "pearl ivory"}, {"v": "pale_blue", "l": "ペールスカイブルー", "p": "pale sky blue"}, {"v": "soft_pink", "l": "ソフトパステルピンク", "p": "soft pastel pink"}, {"v": "oatmeal", "l": "オートミールベージュ", "p": "warm oatmeal beige"}, {"v": "soft_gray", "l": "ソフトグレー", "p": "soft morning gray"}]}, "ski": {"name": "スキーゲレンデ 細身ウェア", "part1Label": "スリムスキージャケット（ノーヘル・ノーゴーグル）", "part2Label": "スリムスキーパンツ＆インナー", "maleDefault": "Sleek modern well-fitted masculine alpine ski jacket (zipped partially open at collar showing tidy knit layer) and slim ski pants in black, navy, charcoal, or crisp white (strictly NO helmet, NO beanie, NO goggles, NO poles).", "presets": [{"l": "雪白スリムスキージャケット × 黒スリムスキーパンツ", "p": "a sleek tailored snow-white modern fitted alpine ski jacket (zipped halfway open at collar showing a neat knit turtleneck) paired with sleek black slim-fit ski pants (strictly NO helmet, NO beanie, NO goggles, NO poles)"}, {"l": "パステルアイスブルー・スキージャケット × 白スリムパンツ", "p": "a pastel ice-blue fitted quilted alpine ski jacket paired with crisp snow-white slim-fit ski pants (strictly NO helmet, NO beanie, NO goggles, NO poles)"}, {"l": "ソフトブラッシュピンク・スキージャケット × 白パンツ", "p": "a soft blush-pink sleek fitted alpine ski jacket paired with snow-white slim-fit ski pants (strictly NO helmet, NO beanie, NO goggles, NO poles)"}, {"l": "パールアイボリー・オールホワイト細身スキーウェア", "p": "a luminous pearl-ivory fitted alpine ski jacket and matching ivory slim-fit ski pants with soft beige knit collar peeking out (strictly NO helmet, NO beanie, NO goggles, NO poles)"}, {"l": "シックな黒スリムジャケット × シャンパンベージュパンツ", "p": "a sleek jet-black tailored fitted alpine ski jacket paired with refined champagne-beige slim-fit ski pants (strictly NO helmet, NO beanie, NO goggles, NO poles)"}, {"l": "ディープネイビー・スキージャケット × 白パンツ", "p": "a refined deep-navy fitted modern alpine ski jacket paired with crisp white slim-fit ski pants (strictly NO helmet, NO beanie, NO goggles, NO poles)"}], "part1": [{"l": "スリムフィット・キルティングスキージャケット", "p": "sleek fitted quilted modern alpine ski jacket worn neatly zipped halfway showing a cozy ribbed knit collar (strictly NO helmet, NO beanie, NO goggles, NO ski poles)"}, {"l": "スマート・アルパインスキージャケット", "p": "tailored slim-silhouette modern alpine ski jacket with neat collar detail (strictly NO helmet, NO beanie, NO goggles, NO ski poles)"}, {"l": "ファー控えめ上品スキージャケット", "p": "chic tailored slim alpine ski jacket with clean winter trim (strictly NO helmet, NO beanie, NO goggles, NO ski poles)"}], "part2": [{"l": "スリムフィット・スキーパンツ", "p": "sleek slim-fit alpine ski pants"}, {"l": "ハイウエスト・美脚スキーパンツ", "p": "flattering high-waisted tailored slim ski pants"}], "colors": [{"v": "snow_white", "l": "スノーホワイト", "p": "crisp snow white"}, {"v": "ivory", "l": "パールアイボリー", "p": "pearl ivory"}, {"v": "ice_blue", "l": "パステルアイスブルー", "p": "pastel ice blue"}, {"v": "blush_pink", "l": "ソフトブラッシュピンク", "p": "soft blush pink"}, {"v": "black", "l": "ジェットブラック", "p": "sleek jet black"}, {"v": "champagne", "l": "シャンパンベージュ", "p": "champagne beige"}, {"v": "navy", "l": "ディープネイビー", "p": "deep alpine navy"}]}};
+const CHAOS_COLORS = [{"v": "neon_pink", "l": "ショッキングピンク", "p": "vivid electric hot-pink"}, {"v": "lime", "l": "ネオンライム", "p": "bright neon lime-green"}, {"v": "cobalt", "l": "原色コバルトブルー", "p": "bold electric cobalt blue"}, {"v": "crimson", "l": "真っ赤（クリムゾン）", "p": "bold vivid crimson red"}, {"v": "mustard", "l": "マスタードイエロー", "p": "bold sunny mustard yellow"}, {"v": "purple", "l": "ビビッドパープル", "p": "vivid royal purple"}, {"v": "orange", "l": "タンジェリンオレンジ", "p": "bright tangerine orange"}, {"v": "metallic_silver", "l": "メタリックシルバー", "p": "glossy metallic silver"}, {"v": "metallic_gold", "l": "シャイニーゴールド", "p": "shimmering metallic gold"}, {"v": "leopard", "l": "ヒョウ柄（レオパード）", "p": "bold leopard-print"}, {"v": "zebra", "l": "ゼブラ柄", "p": "bold black-and-white zebra-print"}, {"v": "plaid_red", "l": "赤タータンチェック", "p": "vivid red tartan plaid"}, {"v": "hologram", "l": "オーロラ・パール調", "p": "iridescent pearlescent shimmer"}];
+const CHAOS_ACCENTS = [{"l": "差し色なし（色の衝突勝負）", "p": ""}, {"l": "＋黒レザーチョーカー＆チェーン", "p": "accented with an edgy black leather choker and chunky silver chain"}, {"l": "＋ふわふわファーボレロ羽織り", "p": "layered boldly with a fluffy faux-fur cropped bolero"}, {"l": "＋スポーティなライン入りハイソックス", "p": "paired unexpectedly with sporty striped knee-high socks"}, {"l": "＋透けシアーグローブ", "p": "paired with dramatic sheer tulle gloves"}, {"l": "＋大ぶりゴールドフープ＆派手ベルト", "p": "accented with oversized gold hoop earrings and a bold statement buckle belt"}, {"l": "＋レースリボン＆フリル盛り", "p": "accented with playful frilly lace trim and ribbon details"}, {"l": "＋シースルー網タイツ風アクセント", "p": "paired with edgy sheer patterned tights"}];
+
+function parseSceneSpots(baseObj) {
+  if (!baseObj || typeof baseObj.body !== 'string') return [];
+  const spots = [];
+  const re = /^\s*-\s*Spot\s+([A-Z])\s*\(([^)]+)\)\s*:\s*(.+)$/gm;
+  let m;
+  while ((m = re.exec(baseObj.body)) !== null) {
+    const key = 'Spot ' + m[1];
+    const enName = m[2].trim();
+    const desc = m[3].trim();
+    const jaName = SPOT_JA_MAP[enName] || enName;
+    spots.push({
+      key,
+      letter: m[1],
+      enName,
+      jaName,
+      desc,
+      label: `${key}: ${jaName}`
+    });
+  }
+  return spots;
+}
+
+function detectOutfitProfileKey(baseObj) {
+  const t = baseObj ? (baseObj.title || '') : '';
+  if (/スキーホテル/.test(t)) return 'ski_hotel';
+  if (/スキー|ゲレンデ/.test(t)) return 'ski';
+  if (/キッチン|晩酌/.test(t)) return 'kitchen';
+  if (/ネットカフェ/.test(t)) return 'netcafe';
+  if (/自室/.test(t)) return 'room';
+  if (/オフィス/.test(t)) return 'office';
+  if (/チア/.test(t)) return 'cheer';
+  if (/中華街/.test(t)) return 'china';
+  if (/ビーチ|クルーズ/.test(t)) return 'beach';
+  if (/図書館|美術館/.test(t)) return 'library';
+  if (/タワマン/.test(t)) return 'tower';
+  if (/ナイトバー|ルーフトップ|プラネタリウム|観覧車/.test(t)) return 'night_bar';
+  if (/温泉/.test(t)) return 'onsen';
+  if (/浴衣|夏祭り/.test(t)) return 'yukata';
+  if (/都会クール/.test(t)) return 'urban_cool';
+  if (/丸の内/.test(t)) return 'marunouchi';
+  if (/春桜|桜/.test(t)) return 'sakura';
+  if (/ギャル|アミューズ/.test(t)) return 'gal';
+  if (/冬イルミ|映画館/.test(t)) return 'winter';
+  if (/レイニー/.test(t)) return 'rainy';
+  if (/メイド/.test(t)) return 'maid';
+  if (/ナース/.test(t)) return 'nurse';
+  if (/朝ホテル/.test(t)) return 'morning_hotel';
+  return 'cafe_date';
+}
+
+function getCurrentOutfitProfile() {
+  const key = detectOutfitProfileKey(getCurrentBaseObj());
+  return OUTFIT_PROFILES[key] || OUTFIT_PROFILES.cafe_date;
+}
+
+function getCurrentSceneSpots() {
+  return parseSceneSpots(getCurrentBaseObj());
+}
+
 // ==================== ツーショット自動追従マップ（v5.4・常時密着仕様） ====================
 const MALE_POSITIONS = [
   { val: '', label: 'お任せ（ベース / 自動追従）', short: '', prompt: '' },
@@ -1075,6 +1316,13 @@ let locks = {};
 let editingId = null;
 let presetNameManual = false;
 let uiStateReady = false;
+let spotMode = 'gemini';
+let rolledSpotKey = '';
+let outfitMode = 'gemini';
+let outfitManualType = 'preset';
+let rolledOutfitPresetIdx = 0;
+let rolledChaosOutfit = null;
+let lastSyncedBaseId = '';
 
 function normalizeData(obj) {
   const baseObj = obj && typeof obj === 'object' ? obj : JSON.parse(JSON.stringify(DEFAULT_DATA));
@@ -1182,6 +1430,7 @@ function initStaticOptions() {
   fillStaticSelect('optHairColor', HAIR_COLORS);
   fillStaticSelect('optInnerColor', INNER_COLORS);
   fillStaticSelect('optMakeup', MAKEUPS);
+  fillStaticSelect('optAgeShift', AGE_SHIFTS);
   fillStaticSelect('optGlassesShape', GLASSES_SHAPES);
   fillStaticSelect('optGlassesColor', GLASSES_COLORS);
   fillStaticSelect('optGlassesThick', GLASSES_THICKS);
@@ -1342,8 +1591,21 @@ function runGacha(includeScene) {
     const pool = data.bases.filter(b => isTwoShotBase(b) === stayTwoShot);
     const chosenBase = pickRandom(pool.length > 0 ? pool : data.bases);
     document.getElementById('selBase').value = chosenBase.id;
+    syncSceneSpotAndOutfit(true);
     updateCurrentFavBtn();
     renderQuickChips();
+  }
+
+  // 1.5 場所＆服のプログラムランダム連動（選択中のモードを尊重、ロック中は維持）
+  if (spotMode === 'random' && !locks.spot) {
+    rollSpotNow();
+  }
+  if (!outfitKeep && !locks.outfit) {
+    if (outfitMode === 'preset_random') {
+      rollOutfitPresetNow();
+    } else if (outfitMode === 'chaos_random') {
+      rollOutfitChaosNow();
+    }
   }
 
   const currentBaseObj = getCurrentBaseObj();
@@ -1623,6 +1885,11 @@ function buildAutoPresetName() {
   const parts = [];
   const mk = findShort(MAKEUPS, document.getElementById('optMakeup').value);
   if (mk) parts.push(mk);
+  const ageValName = document.getElementById('optAgeShift').value;
+  if (ageValName && (ageValName !== 'match_man' || isTwoShotBase(getCurrentBaseObj()))) {
+    const ags = findShort(AGE_SHIFTS, ageValName);
+    if (ags) parts.push(ags);
+  }
   const hc = findShort(HAIR_COLORS, document.getElementById('optHairColor').value);
   if (hc) parts.push(hc);
   const ic = findShort(INNER_COLORS, document.getElementById('optInnerColor').value);
@@ -1663,7 +1930,16 @@ function buildAutoPresetName() {
     const mg = findShort(MALE_GAZES, document.getElementById('optMaleGaze').value);
     if (mg) parts.push(mg);
   }
-  if (outfitKeep) parts.push('衣装継続');
+  if (spotMode !== 'gemini') {
+    const sp = getSelectedSpotObj();
+    if (sp) parts.push(sp.key);
+  }
+  if (outfitKeep) {
+    parts.push('衣装継続');
+  } else if (outfitMode !== 'gemini') {
+    const oi = getActiveCustomOutfitInfo();
+    if (oi && oi.shortName) parts.push(oi.shortName);
+  }
 
   if (parts.length === 0) {
     const baseObj = data.bases.find(x => x.id === document.getElementById('selBase').value);
@@ -1681,12 +1957,25 @@ function updateAutoPresetInput() {
 function getCurrentPresetState() {
   return {
     outfitKeep,
+    spotMode,
+    optSpot: document.getElementById('optSpot').value,
+    rolledSpotKey,
+    outfitMode,
+    outfitManualType,
+    optOutfitPreset: document.getElementById('optOutfitPreset').value,
+    optOutfitTop: document.getElementById('optOutfitTop').value,
+    optOutfitTopColor: document.getElementById('optOutfitTopColor').value,
+    optOutfitBottom: document.getElementById('optOutfitBottom').value,
+    optOutfitBottomColor: document.getElementById('optOutfitBottomColor').value,
+    rolledOutfitPresetIdx,
+    rolledChaosOutfit,
     optHairStyle: document.getElementById('optHairStyle').value,
     optHairColor: document.getElementById('optHairColor').value,
     optInnerColor: document.getElementById('optInnerColor').value,
     wetHair,
     dewySkin,
     optMakeup: document.getElementById('optMakeup').value,
+    optAgeShift: document.getElementById('optAgeShift').value,
     glassesMode,
     optGlassesShape: document.getElementById('optGlassesShape').value,
     optGlassesColor: document.getElementById('optGlassesColor').value,
@@ -1733,7 +2022,7 @@ function applyPreset(id) {
   document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
   document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
     const el = document.getElementById(k);
     if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
       el.value = s[k];
@@ -1744,6 +2033,18 @@ function applyPreset(id) {
   wetHair = s.wetHair || 'off'; setChipActive('wetHairGroup', wetHair);
   dewySkin = s.dewySkin || 'off'; setChipActive('dewySkinGroup', dewySkin);
   glassesMode = s.glassesMode || 'off'; setChipActive('glassesModeGroup', glassesMode);
+  if (s.spotMode) { spotMode = s.spotMode; setChipActive('spotModeGroup', spotMode); }
+  if (s.rolledSpotKey) rolledSpotKey = s.rolledSpotKey;
+  if (s.outfitMode) { outfitMode = s.outfitMode; setChipActive('outfitModeGroup', outfitMode); }
+  if (s.outfitManualType) { outfitManualType = s.outfitManualType; setChipActive('outfitManualTypeGroup', outfitManualType); }
+  if (typeof s.rolledOutfitPresetIdx === 'number') rolledOutfitPresetIdx = s.rolledOutfitPresetIdx;
+  if (s.rolledChaosOutfit) rolledChaosOutfit = s.rolledChaosOutfit;
+  syncSceneSpotAndOutfit(false);
+  ['optSpot','optOutfitPreset','optOutfitTop','optOutfitTopColor','optOutfitBottom','optOutfitBottomColor'].forEach(k => {
+    const el = document.getElementById(k);
+    if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) el.value = s[k];
+  });
+  updateOutfitCustomVisibility();
 
   document.getElementById('gachaSummary').style.display = 'none';
   presetNameManual = false;
@@ -1794,7 +2095,7 @@ function resetAllOptions() {
   document.getElementById('outfitKeepToggle').classList.remove('on');
   document.getElementById('outfitKeepPill').textContent = 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(id => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('extraNote').value = '';
@@ -1802,6 +2103,9 @@ function resetAllOptions() {
   wetHair = 'off'; setChipActive('wetHairGroup', 'off');
   dewySkin = 'off'; setChipActive('dewySkinGroup', 'off');
   glassesMode = 'off'; setChipActive('glassesModeGroup', 'off');
+  spotMode = 'gemini'; setChipActive('spotModeGroup', 'gemini');
+  outfitMode = 'gemini'; setChipActive('outfitModeGroup', 'gemini');
+  outfitManualType = 'preset'; setChipActive('outfitManualTypeGroup', 'preset');
 
   document.getElementById('gachaSummary').style.display = 'none';
   presetNameManual = false;
@@ -1900,7 +2204,325 @@ function clearRecent() {
   showToast('履歴をクリアしました');
 }
 
+
+// ==================== 場所＆服のシーン同期・抽選・UI描画（v5.9） ====================
+function rollSpotNow() {
+  const spots = getCurrentSceneSpots();
+  if (spots.length === 0) {
+    rolledSpotKey = '';
+    return;
+  }
+  if (spots.length > 1 && rolledSpotKey) {
+    const others = spots.filter(s => s.key !== rolledSpotKey);
+    rolledSpotKey = (Math.random() < 0.85 && others.length > 0) ? pickRandom(others).key : pickRandom(spots).key;
+  } else {
+    rolledSpotKey = pickRandom(spots).key;
+  }
+}
+
+function rerollSpot(toast) {
+  rollSpotNow();
+  updatePreview();
+  if (toast) {
+    const sp = getCurrentSceneSpots().find(s => s.key === rolledSpotKey);
+    if (sp) showToast(`📍 ${sp.label} を抽選しました！`);
+  }
+}
+
+function rollOutfitPresetNow() {
+  const prof = getCurrentOutfitProfile();
+  const len = prof.presets.length;
+  if (len <= 0) { rolledOutfitPresetIdx = 0; return; }
+  if (len > 1) {
+    let idx = Math.floor(Math.random() * len);
+    if (idx === rolledOutfitPresetIdx && Math.random() < 0.85) {
+      idx = (idx + 1 + Math.floor(Math.random() * (len - 1))) % len;
+    }
+    rolledOutfitPresetIdx = idx;
+  } else {
+    rolledOutfitPresetIdx = 0;
+  }
+}
+
+function rerollOutfitPreset(toast) {
+  rollOutfitPresetNow();
+  updatePreview();
+  if (toast) {
+    const prof = getCurrentOutfitProfile();
+    const pr = prof.presets[rolledOutfitPresetIdx];
+    if (pr) showToast(`🎲 コーデ抽選：${pr.l.slice(0, 18)}…`);
+  }
+}
+
+function buildChaosOutfitForProfile(prof) {
+  const allColors = [...prof.colors, ...CHAOS_COLORS];
+  const p1 = pickRandom(prof.part1);
+  const c1 = pickRandom(allColors);
+  const p2 = pickRandom(prof.part2);
+  const c2 = pickRandom(allColors);
+  const acc = Math.random() < 0.58 ? pickRandom(CHAOS_ACCENTS) : CHAOS_ACCENTS[0];
+  const isOnePiece = !!p1.onepiece;
+  const isSinglePiece = !!prof.singlePiece;
+
+  let label, prompt;
+  if (isSinglePiece) {
+    label = `${c1.l}の${p1.l} × ${p2.l}${acc.p ? ' ' + acc.l : ''}`;
+    prompt = `a bold unconventional ${c1.p} ${p1.p}, paired with ${p2.p}${acc.p ? ', ' + acc.p : ''}`;
+  } else if (isOnePiece) {
+    label = `${c1.l}の${p1.l}${acc.p ? ' ' + acc.l : ''}`;
+    prompt = `a bold unexpected ${c1.p} ${p1.p}${acc.p ? ', ' + acc.p : ''}`;
+  } else {
+    label = `${c1.l}の${p1.l} × ${c2.l}の${p2.l}${acc.p ? ' ' + acc.l : ''}`;
+    prompt = `a bold unexpected ${c1.p} ${p1.p} paired with a contrasting ${c2.p} ${p2.p}${acc.p ? ', ' + acc.p : ''}`;
+  }
+
+  const maleTopC = pickRandom(allColors);
+  const maleBotC = pickRandom(allColors);
+  const malePrompt = `an adventurous, unexpectedly colorful ${maleTopC.p} casual top/jacket paired with ${maleBotC.p} trousers/bottoms (bold playful mismatched couple energy)`;
+
+  return {
+    profileKey: detectOutfitProfileKey(getCurrentBaseObj()),
+    label,
+    prompt,
+    malePrompt
+  };
+}
+
+function rollOutfitChaosNow() {
+  const prof = getCurrentOutfitProfile();
+  rolledChaosOutfit = buildChaosOutfitForProfile(prof);
+}
+
+function rerollOutfitChaos(toast) {
+  rollOutfitChaosNow();
+  updatePreview();
+  if (toast && rolledChaosOutfit) {
+    showToast(`💥 カオス抽選：${rolledChaosOutfit.label.slice(0, 18)}…`);
+  }
+}
+
+function onOutfitCustomPartChange() {
+  updateOutfitCustomVisibility();
+  updatePreview();
+}
+
+function updateOutfitCustomVisibility() {
+  const prof = getCurrentOutfitProfile();
+  const topSel = document.getElementById('optOutfitTop');
+  const p1 = prof.part1[Number(topSel.value)] || prof.part1[0];
+  const isOnePiece = !!(p1 && p1.onepiece);
+  const isSinglePiece = !!prof.singlePiece;
+
+  document.getElementById('outfitPart2Row').style.display = isOnePiece ? 'none' : 'grid';
+  document.getElementById('outfitPart2ColorWrap').style.display = (isOnePiece || isSinglePiece) ? 'none' : 'block';
+}
+
+function syncSceneSpotAndOutfit(sceneChanged) {
+  const baseObj = getCurrentBaseObj();
+  const baseId = baseObj ? baseObj.id : '';
+  const spots = parseSceneSpots(baseObj);
+  const profKey = detectOutfitProfileKey(baseObj);
+  const prof = OUTFIT_PROFILES[profKey] || OUTFIT_PROFILES.cafe_date;
+
+  // 1. Update Spot select & tag
+  document.getElementById('spotCountTag').textContent = spots.length ? `${spots.length}択` : 'なし';
+  const selSpot = document.getElementById('optSpot');
+  const prevSpot = selSpot.value;
+  selSpot.innerHTML = '';
+  if (spots.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = ''; opt.textContent = 'このシーンにSpot定義なし';
+    selSpot.appendChild(opt);
+  } else {
+    spots.forEach(sp => {
+      const opt = document.createElement('option');
+      opt.value = sp.key;
+      opt.textContent = sp.label;
+      selSpot.appendChild(opt);
+    });
+    if (spots.some(s => s.key === prevSpot)) {
+      selSpot.value = prevSpot;
+    } else {
+      selSpot.value = spots[0].key;
+    }
+  }
+  if (spotMode === 'random') {
+    if (sceneChanged && !locks.spot) {
+      rollSpotNow();
+    } else if (!spots.some(s => s.key === rolledSpotKey)) {
+      rollSpotNow();
+    }
+  }
+
+  // 2. Update Outfit selects for this scene's profile
+  document.getElementById('outfitProfileTag').textContent = prof.name;
+  document.getElementById('lblOutfitPart1').textContent = prof.part1Label || 'トップス';
+  document.getElementById('lblOutfitPart2').textContent = prof.part2Label || 'ボトムス';
+  document.getElementById('lblOutfitPart1Color').textContent = prof.singlePiece ? 'メインカラー' : 'トップス色';
+  document.getElementById('lblOutfitPart2Color').textContent = 'ボトムス色';
+
+  const prevProfKey = selSpot.dataset.profKey || '';
+  const profChanged = (prevProfKey !== profKey);
+  selSpot.dataset.profKey = profKey;
+
+  if (profChanged || document.getElementById('optOutfitPreset').options.length === 0) {
+    const selPre = document.getElementById('optOutfitPreset');
+    selPre.innerHTML = '';
+    prof.presets.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = p.l;
+      selPre.appendChild(opt);
+    });
+
+    const selT = document.getElementById('optOutfitTop');
+    selT.innerHTML = '';
+    prof.part1.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = p.l;
+      selT.appendChild(opt);
+    });
+
+    const selB = document.getElementById('optOutfitBottom');
+    selB.innerHTML = '';
+    prof.part2.forEach((p, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = p.l;
+      selB.appendChild(opt);
+    });
+
+    ['optOutfitTopColor', 'optOutfitBottomColor'].forEach((cid, cIdx) => {
+      const selC = document.getElementById(cid);
+      selC.innerHTML = '';
+      const grpNorm = document.createElement('optgroup');
+      grpNorm.label = '定番・シーン調和カラー';
+      prof.colors.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.v; opt.textContent = c.l;
+        grpNorm.appendChild(opt);
+      });
+      selC.appendChild(grpNorm);
+      const grpChaos = document.createElement('optgroup');
+      grpChaos.label = '💥 攻め・カオスカラー';
+      CHAOS_COLORS.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.v; opt.textContent = c.l;
+        grpChaos.appendChild(opt);
+      });
+      selC.appendChild(grpChaos);
+      if (cIdx === 1 && prof.colors.length > 1) selC.value = prof.colors[1].v;
+    });
+  }
+
+  updateOutfitCustomVisibility();
+
+  if (outfitMode === 'preset_random') {
+    if ((sceneChanged && !locks.outfit) || rolledOutfitPresetIdx >= prof.presets.length) {
+      rollOutfitPresetNow();
+    }
+  }
+  if (outfitMode === 'chaos_random') {
+    if ((sceneChanged && !locks.outfit) || !rolledChaosOutfit || rolledChaosOutfit.profileKey !== profKey) {
+      rollOutfitChaosNow();
+    }
+  }
+
+  lastSyncedBaseId = baseId;
+}
+
+function getSelectedSpotObj() {
+  const spots = getCurrentSceneSpots();
+  if (spots.length === 0) return null;
+  if (spotMode === 'manual') {
+    const val = document.getElementById('optSpot').value;
+    return spots.find(s => s.key === val) || spots[0];
+  }
+  if (spotMode === 'random') {
+    return spots.find(s => s.key === rolledSpotKey) || spots[0];
+  }
+  return null;
+}
+
+function findOutfitColor(prof, val) {
+  return prof.colors.find(c => c.v === val) || CHAOS_COLORS.find(c => c.v === val) || prof.colors[0];
+}
+
+function getActiveCustomOutfitInfo() {
+  if (outfitKeep || outfitMode === 'gemini') return null;
+  const prof = getCurrentOutfitProfile();
+  if (outfitMode === 'manual') {
+    if (outfitManualType === 'preset') {
+      const idx = Number(document.getElementById('optOutfitPreset').value) || 0;
+      const pr = prof.presets[idx] || prof.presets[0];
+      return { modeLabel: '指定コーデ', shortName: pr.l.split('×')[0].trim().slice(0, 12), prompt: pr.p, malePrompt: prof.maleDefault, isChaos: false };
+    } else {
+      const p1 = prof.part1[Number(document.getElementById('optOutfitTop').value)] || prof.part1[0];
+      const c1 = findOutfitColor(prof, document.getElementById('optOutfitTopColor').value);
+      const p2 = prof.part2[Number(document.getElementById('optOutfitBottom').value)] || prof.part2[0];
+      const c2 = findOutfitColor(prof, document.getElementById('optOutfitBottomColor').value);
+      let prompt, shortName;
+      if (prof.singlePiece) {
+        prompt = `a ${c1.p} ${p1.p}, paired with ${p2.p}`;
+        shortName = `${c1.l.slice(0,4)}${p1.l.slice(0,6)}`;
+      } else if (p1.onepiece) {
+        prompt = `a ${c1.p} ${p1.p}`;
+        shortName = `${c1.l.slice(0,4)}${p1.l.slice(0,6)}`;
+      } else {
+        prompt = `a ${c1.p} ${p1.p} paired with a ${c2.p} ${p2.p}`;
+        shortName = `${c1.l.slice(0,4)}${p1.l.slice(0,5)}×${c2.l.slice(0,4)}`;
+      }
+      return { modeLabel: 'カスタム服', shortName, prompt, malePrompt: prof.maleDefault, isChaos: false };
+    }
+  }
+  if (outfitMode === 'preset_random') {
+    const pr = prof.presets[rolledOutfitPresetIdx] || prof.presets[0];
+    return { modeLabel: 'プリセット抽選', shortName: pr.l.split('×')[0].trim().slice(0, 12), prompt: pr.p, malePrompt: prof.maleDefault, isChaos: false };
+  }
+  if (outfitMode === 'chaos_random') {
+    if (!rolledChaosOutfit || rolledChaosOutfit.profileKey !== detectOutfitProfileKey(getCurrentBaseObj())) {
+      rollOutfitChaosNow();
+    }
+    return { modeLabel: '完全ランダム', shortName: '💥カオス服', prompt: rolledChaosOutfit.prompt, malePrompt: rolledChaosOutfit.malePrompt, isChaos: true };
+  }
+  return null;
+}
+
+function buildSpotOverrideBlock() {
+  if (spotMode === 'gemini') return '';
+  const sp = getSelectedSpotObj();
+  if (!sp) return '';
+  return `【CRITICAL SPOT OVERRIDE (FIXED LOCATION — Ignore random spot selection above):
+Completely IGNORE the "Randomly select ONE spot" instruction in the Scene section above. STRICTLY set the entire photo EXCLUSIVELY at ${sp.key} (${sp.enName}): ${sp.desc}
+Do NOT blend or mix in elements from the other spots listed above.】`;
+}
+
+function buildCustomOutfitOverrideBlock(isTwoShot) {
+  const info = getActiveCustomOutfitInfo();
+  if (!info) return '';
+  const profKey = detectOutfitProfileKey(getCurrentBaseObj());
+  const extraGuard = profKey === 'library'
+    ? ' (Override ONLY her clothing/outfit—preserve any eyewear instructions unless overridden by the Eyewear option below.)'
+    : (profKey === 'ski' ? ' (Strictly NO helmet, NO beanie/hat covering hair, NO ski goggles, NO sunglasses, NO ski poles.)' : ' (Strictly NO sunglasses unless explicitly specified.)');
+
+  if (isTwoShot) {
+    return `【CRITICAL OUTFIT OVERRIDE (${info.isChaos ? 'WILD FULL-RANDOM COUPLE STYLING' : 'FIXED COUPLE OUTFIT'}):
+Completely IGNORE and OVERRIDE the 【Outfits】 instructions above.${extraGuard}
+- Woman (Subject 2, image_1.png): Exclusively dress her in ${info.prompt}.
+- Man (Subject 1, image_0.png): Dress him in ${info.malePrompt}
+Keep both facial identities 100% preserved from image_0.png (Man) and image_1.png (Woman).】`;
+  }
+
+  return `【CRITICAL OUTFIT OVERRIDE (${info.isChaos ? 'WILD FULL-RANDOM STYLING' : 'FIXED OUTFIT'}):
+Completely IGNORE and OVERRIDE the 【Outfit】 instructions above.${extraGuard}
+Exclusively dress the subject in ${info.prompt}. Keep the fabric textures, fit, and details crisp, natural, and photogenic while 100% preserving her facial identity from image_0.png.】`;
+}
+
 function onBaseChange() {
+  const curId = document.getElementById('selBase').value;
+  const changed = (lastSyncedBaseId !== '' && lastSyncedBaseId !== curId);
+  syncSceneSpotAndOutfit(changed);
   updateCurrentFavBtn();
   renderQuickChips();
   updatePreview();
@@ -1997,8 +2619,17 @@ function updateBadgesAndStates() {
   bHair.textContent = hairCount ? `${hairCount}件ON` : 'お任せ';
   bHair.classList.toggle('on', hairCount > 0);
 
+  const ageSel = document.getElementById('optAgeShift');
+  if (ageSel && ageSel.options[1]) {
+    ageSel.options[1].textContent = twoShot
+      ? '👫 男性（1枚目）の年齢感に自然に寄せる'
+      : '👫 男性の年齢感に自然に寄せる（ツーショット時のみ有効）';
+  }
+  const ageActive = ageSel && ageSel.value && (ageSel.value !== 'match_man' || twoShot) ? '1' : '';
+
   const beautyCount = [
     document.getElementById('optMakeup').value,
+    ageActive,
     glassesMode !== 'off' ? '1' : ''
   ].filter(Boolean).length;
   const bBeauty = document.getElementById('badgeBeauty');
@@ -2016,6 +2647,52 @@ function updateBadgesAndStates() {
   const bDir = document.getElementById('badgeDir');
   bDir.textContent = dirCount ? `${dirCount}件指定` : 'ベース任せ';
   bDir.classList.toggle('on', dirCount > 0);
+
+  // Spot & Outfit UI 表示同期
+  document.getElementById('spotManualWrap').style.display = (spotMode === 'manual') ? 'block' : 'none';
+  document.getElementById('spotRandomWrap').style.display = (spotMode === 'random') ? 'flex' : 'none';
+  if (spotMode === 'random') {
+    const sp = getSelectedSpotObj();
+    document.getElementById('spotRandomText').innerHTML = sp
+      ? `<strong>🎯 抽選スポット：</strong>${escapeHtml(sp.label)}`
+      : '<strong>🎯 抽選スポット：</strong>スポット定義なし';
+  }
+
+  document.getElementById('outfitKeepNotice').style.display = outfitKeep ? 'block' : 'none';
+  document.getElementById('outfitControlsWrap').classList.toggle('disabled-block', outfitKeep);
+
+  document.getElementById('outfitManualWrap').style.display = (outfitMode === 'manual') ? 'block' : 'none';
+  document.getElementById('outfitManualPresetBox').style.display = (outfitManualType === 'preset') ? 'block' : 'none';
+  document.getElementById('outfitManualCustomBox').style.display = (outfitManualType === 'custom') ? 'block' : 'none';
+  document.getElementById('outfitPresetRandomWrap').style.display = (outfitMode === 'preset_random') ? 'flex' : 'none';
+  document.getElementById('outfitChaosRandomWrap').style.display = (outfitMode === 'chaos_random') ? 'flex' : 'none';
+
+  const prof = getCurrentOutfitProfile();
+  if (outfitMode === 'preset_random') {
+    const pr = prof.presets[rolledOutfitPresetIdx] || prof.presets[0];
+    document.getElementById('outfitPresetRandomText').innerHTML = pr
+      ? `<strong>🎲 抽選コーデ：</strong>${escapeHtml(pr.l)}`
+      : '<strong>🎲 抽選コーデ：</strong>なし';
+  }
+  if (outfitMode === 'chaos_random') {
+    if (!rolledChaosOutfit || rolledChaosOutfit.profileKey !== detectOutfitProfileKey(getCurrentBaseObj())) {
+      rollOutfitChaosNow();
+    }
+    document.getElementById('outfitChaosRandomText').innerHTML = rolledChaosOutfit
+      ? `<strong>💥 カオス抽選：</strong>${escapeHtml(rolledChaosOutfit.label)}`
+      : '<strong>💥 カオス抽選：</strong>なし';
+  }
+
+  const soParts = [];
+  if (spotMode === 'manual') soParts.push('場所:自由');
+  else if (spotMode === 'random') soParts.push('場所:抽選');
+  if (outfitKeep) soParts.push('服:継続');
+  else if (outfitMode === 'manual') soParts.push('服:自由');
+  else if (outfitMode === 'preset_random') soParts.push('服:プリ抽選');
+  else if (outfitMode === 'chaos_random') soParts.push('服:💥完全');
+  const bSO = document.getElementById('badgeSpotOutfit');
+  bSO.textContent = soParts.length ? soParts.join(' / ') : 'Gemini任せ';
+  bSO.classList.toggle('on', soParts.length > 0);
 
   const extraCount = [
     document.getElementById('selCustom').value,
@@ -2052,6 +2729,11 @@ function buildAppearanceBlock(isTwoShot) {
     lines.push((isTwoShot ? '- Makeup (Subject 2 Woman ONLY): ' : '- Makeup: ') + mk);
   }
 
+  const agePrompt = buildAgeShiftPrompt(document.getElementById('optAgeShift').value, isTwoShot);
+  if (agePrompt) {
+    lines.push((isTwoShot ? '- Apparent Age & Maturity Adjustment (Subject 2 Woman ONLY): ' : '- Apparent Age & Maturity Adjustment: ') + agePrompt);
+  }
+
   if (dewySkin === 'face') {
     lines.push((isTwoShot ? '- Dewy Skin Glow (Subject 2 Woman Face ONLY): ' : '- Dewy Skin Glow (Face): ') + 'Give her face an ultra-fresh, hydrated dewy glass-skin complexion with a healthy natural translucent skincare glow.');
   } else if (dewySkin === 'body') {
@@ -2074,7 +2756,7 @@ function buildAppearanceBlock(isTwoShot) {
     return `【CUSTOM APPEARANCE & STYLING OVERRIDE FOR SUBJECT 2 (WOMAN ONLY — Preserve Both Core Facial Identities):
 Strictly apply the following custom hair, makeup, skin-glow, and eyewear styling EXCLUSIVELY to Subject 2 (the Woman from image_1.png), while keeping her exact facial bone structure, eye shape, nose, lips, and unmistakable likeness from image_1.png completely unchanged:
 ${lines.join('\n')}
-- CRITICAL GUARD FOR SUBJECT 1 (Man from image_0.png): Do NOT apply ANY of the above hairstyle, hair color, inner color, wet-hair, makeup, dewy skin glow, or eyewear changes to Subject 1 (Man). Keep Subject 1 100% natural, masculine, and strictly faithful to image_0.png with his clean-shaven / ultra-light minimal facial hair grooming.】`;
+- CRITICAL GUARD FOR SUBJECT 1 (Man from image_0.png): Do NOT apply ANY of the above hairstyle, hair color, inner color, wet-hair, makeup, age adjustment, dewy skin glow, or eyewear changes to Subject 1 (Man). Keep Subject 1's exact apparent age, masculine features, and unmistakable likeness from image_0.png unchanged (with his clean-shaven / ultra-light minimal facial hair grooming).】`;
   }
 
   return `【CUSTOM APPEARANCE & STYLING OVERRIDE (Preserve Core Facial Identity):
@@ -2222,6 +2904,21 @@ function buildMergedPrompt() {
 
   const isTwoShot = isTwoShotBase(baseObj);
 
+  const spotBlock = buildSpotOverrideBlock();
+  if (spotBlock) {
+    const outfitIdx = text.indexOf('【Outfit');
+    if (outfitIdx !== -1) {
+      text = text.slice(0, outfitIdx).trimEnd() + '\n\n' + spotBlock + '\n\n' + text.slice(outfitIdx);
+    } else {
+      const poseIdx0 = text.indexOf('【Pose');
+      if (poseIdx0 !== -1) {
+        text = text.slice(0, poseIdx0).trimEnd() + '\n\n' + spotBlock + '\n\n' + text.slice(poseIdx0);
+      } else {
+        text += '\n\n' + spotBlock;
+      }
+    }
+  }
+
   let outfitBlock = '';
   if (outfitKeep) {
     outfitBlock = isTwoShot
@@ -2229,6 +2926,8 @@ function buildMergedPrompt() {
 Completely IGNORE and OVERRIDE the 【Outfits】 instructions above. Instead, strictly copy and preserve the EXACT same outfits, colors, fabric textures, silhouettes, and accessories worn by BOTH Subject 1 (Man) and Subject 2 (Woman) in the IMMEDIATELY PRECEDING generated image in this chat. Keep both of their clothes consistent with the immediately preceding image, while STILL strictly referencing Subject 1's facial identity from image_0.png and Subject 2's facial identity from image_1.png only.】`
       : `【CRITICAL OUTFIT OVERRIDE (KEEP PREVIOUS OUTFIT):
 Completely IGNORE and OVERRIDE the 【Outfit】 instructions above. Instead, strictly copy and preserve the EXACT same outfit, colors, fabric textures, silhouette, and accessories worn by the subject in the IMMEDIATELY PRECEDING generated image in this chat. Keep her clothing consistent with the immediately preceding image, while STILL strictly referencing her facial identity from the VERY FIRST IMAGE (image_0.png) only.】`;
+  } else {
+    outfitBlock = buildCustomOutfitOverrideBlock(isTwoShot);
   }
 
   const appearanceBlock = buildAppearanceBlock(isTwoShot);
@@ -2622,6 +3321,7 @@ function restoreUiState() {
         selBase.value = saved.selBase;
       }
     }
+    syncSceneSpotAndOutfit(false);
 
     if (saved.state && typeof saved.state === 'object') {
       const s = saved.state;
@@ -2629,7 +3329,7 @@ function restoreUiState() {
       document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
       document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
+      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
         const el = document.getElementById(k);
         if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
           el.value = s[k];
@@ -2640,6 +3340,18 @@ function restoreUiState() {
       wetHair = s.wetHair || 'off'; setChipActive('wetHairGroup', wetHair);
       dewySkin = s.dewySkin || 'off'; setChipActive('dewySkinGroup', dewySkin);
       glassesMode = s.glassesMode || 'off'; setChipActive('glassesModeGroup', glassesMode);
+      if (s.spotMode) { spotMode = s.spotMode; setChipActive('spotModeGroup', spotMode); }
+      if (s.rolledSpotKey) rolledSpotKey = s.rolledSpotKey;
+      if (s.outfitMode) { outfitMode = s.outfitMode; setChipActive('outfitModeGroup', outfitMode); }
+      if (s.outfitManualType) { outfitManualType = s.outfitManualType; setChipActive('outfitManualTypeGroup', outfitManualType); }
+      if (typeof s.rolledOutfitPresetIdx === 'number') rolledOutfitPresetIdx = s.rolledOutfitPresetIdx;
+      if (s.rolledChaosOutfit) rolledChaosOutfit = s.rolledChaosOutfit;
+      syncSceneSpotAndOutfit(false);
+      ['optSpot','optOutfitPreset','optOutfitTop','optOutfitTopColor','optOutfitBottom','optOutfitBottomColor'].forEach(k => {
+        const el = document.getElementById(k);
+        if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) el.value = s[k];
+      });
+      updateOutfitCustomVisibility();
     }
 
     if (saved.locks && typeof saved.locks === 'object') {
@@ -2675,6 +3387,19 @@ try {
   setupChips('dewySkinGroup', v => dewySkin = v);
   setupChips('glassesModeGroup', v => glassesMode = v);
   setupChips('gachaModeGroup', v => gachaMode = v);
+  setupChips('spotModeGroup', v => {
+    spotMode = v;
+    if (v === 'random' && !getSelectedSpotObj()) rollSpotNow();
+  });
+  setupChips('outfitModeGroup', v => {
+    outfitMode = v;
+    if (v === 'preset_random') rollOutfitPresetNow();
+    if (v === 'chaos_random') rollOutfitChaosNow();
+  });
+  setupChips('outfitManualTypeGroup', v => {
+    outfitManualType = v;
+    updateOutfitCustomVisibility();
+  });
   populateSelects();
   restoreUiState();
   renderLocks();
