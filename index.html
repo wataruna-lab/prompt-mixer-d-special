@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v6.1</title>
+<title>Prompt Mixer v6.2</title>
 <style>
   :root {
     --bg: #121212;
@@ -351,7 +351,7 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.1 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.2 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -447,6 +447,10 @@
             </div>
             <select id="optMaleGaze" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
           </div>
+        </div>
+        <div class="mt-8">
+          <label style="color:#e9d5ff;">📏 身長差バランス（手動専用・ガチャ外）</label>
+          <select id="optHeightDiff" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
         </div>
       </div>
 
@@ -1173,7 +1177,13 @@ function buildShotStylePrompt(shotVal, isTwoShot) {
   const smartphoneLens = 'Authentic candid modern flagship smartphone wide-angle photography (24–26mm equivalent focal length)—OVERRIDE studio DSLR shallow-bokeh styling with natural wide-angle smartphone perspective, slightly deeper depth of field so the surrounding location remains softly recognizable, subtle unposed handheld camera tilt, and genuine unretouched camera-roll realism.';
   if (shotVal === 'selfie_main') {
     if (isTwoShot) {
-      return `HANDHELD COUPLE SELFIE (TAKEN BY SUBJECT 1 MAN): ${smartphoneLens} Subject 1 (Man) extends one arm forward toward the lower/side edge of the frame holding the out-of-frame smartphone (strictly NO floating phone visible in frame—only his extending shoulder/arm leading toward the camera edge proves it is a genuine handheld selfie). Because he is slightly taller, the camera naturally captures them from a flattering slightly elevated wide-angle angle with Subject 2 (Woman) snuggled closely beside or slightly in front of him, both heads close together. Subject 2's hands remain completely free.`;
+      const hVal = document.getElementById('optHeightDiff') ? document.getElementById('optHeightDiff').value : '';
+      const heightAngleNote = hVal === 'same'
+        ? "Holding the smartphone slightly elevated at arm's length, the camera naturally captures this same-height couple with their heads and eye levels closely aligned as Subject 2 (Woman) snuggles closely beside or slightly in front of him."
+        : (hVal === 'woman_taller'
+            ? "Holding the smartphone forward at arm's length and angled cleanly to frame both comfortably while clearly preserving that Subject 2 (Woman) is noticeably taller than Subject 1 (Man), with Subject 2 snuggled closely beside or slightly in front of him."
+            : "Because he is slightly taller, the camera naturally captures them from a flattering slightly elevated wide-angle angle with Subject 2 (Woman) snuggled closely beside or slightly in front of him, both heads close together.");
+      return `HANDHELD COUPLE SELFIE (TAKEN BY SUBJECT 1 MAN): ${smartphoneLens} Subject 1 (Man) extends one arm forward toward the lower/side edge of the frame holding the out-of-frame smartphone (strictly NO floating phone visible in frame—only his extending shoulder/arm leading toward the camera edge proves it is a genuine handheld selfie). ${heightAngleNote} Subject 2's hands remain completely free.`;
     }
     return `HANDHELD SMARTPHONE SELFIE (SOLO): ${smartphoneLens} Captured as a genuine private smartphone front-camera selfie taken by herself (like an authentic photo she just snapped and sent from out and about). One of her arms extends naturally forward toward the corner/edge of the frame holding the out-of-frame smartphone (strictly NO floating phone visible in frame—only her extending shoulder/arm leading to the camera edge). Flattering slightly elevated wide-angle angle with her free hand available for a natural gesture.`;
   }
@@ -1452,6 +1462,31 @@ const MALE_GAZES = [
   { val: 'cool_camera', label: '落ち着いた大人クール目線', short: '男:クール目線', prompt: 'Subject 1 (Man) looks calmly toward the camera with a poised, relaxed, understated adult smile.' }
 ];
 
+const HEIGHT_DIFFS = [
+  { val: '', label: '男性がやや高い（標準）', short: '' },
+  { val: 'same', label: '同じくらい（ほぼ同じ身長・目線が近い）', short: '身長:同じくらい' },
+  { val: 'woman_taller', label: '女性のほうが高い（妻が高身長バランス）', short: '身長:女性高め' }
+];
+
+function buildHeightDiffPrompt(heightVal) {
+  if (heightVal === 'same') {
+    return 'Depict Subject 1 (Man, image_0.png) and Subject 2 (Woman, image_1.png) at nearly the exact same height, with the tops of their heads and their eye levels closely aligned when standing or sitting closely together (strictly do NOT make Subject 1 noticeably taller than Subject 2). Adjust shoulder-lean, arm-link, and back-hug postures naturally for a same-height couple.';
+  }
+  if (heightVal === 'woman_taller') {
+    return 'Depict Subject 2 (Woman, image_1.png) as clearly and naturally taller than Subject 1 (Man, image_0.png) by roughly 5–10 cm: the top of her head, her eye level, and her shoulders sit noticeably higher than his when standing or sitting closely together (strictly OVERRIDE any default assumption that the man is taller). Adjust affectionate poses naturally for a taller-woman couple (such as her tilting her head warmly toward him or resting her chin/cheek lightly near his temple/head, while he stands close and confident beside or tucked closely behind her).';
+  }
+  return '';
+}
+
+function adaptBaseHeightWording(text, heightVal) {
+  if (!heightVal) return text;
+  const replacement = heightVal === 'same'
+    ? 'realistic height balance — both nearly the exact same height with closely aligned eye levels'
+    : 'realistic height difference — the woman noticeably taller than the man';
+  return text.replace(/(with\s+)?realistic height difference\s*[—–-]\s*(the\s+)?man slightly taller(\s+than the woman)?/gi, replacement);
+}
+
+
 const TWO_SHOT_POSES = {
   contrapposto: 'Subject 2 (Woman) stands gracefully in an elegant contrapposto pose, while Subject 1 (Man) stands closely right beside her with their shoulders touching and one arm resting lightly and naturally around her shoulder or waist.',
   look_back: 'Both Subject 1 (Man) and Subject 2 (Woman) are walking closely together hand-in-hand (slightly staggered in depth with shoulders close) and turn their heads and upper bodies back over their shoulders together toward the camera with warm smiles.',
@@ -1674,6 +1709,7 @@ function initStaticOptions() {
   fillStaticSelect('optFrame', FRAMES);
   fillStaticSelect('optMalePos', MALE_POSITIONS);
   fillStaticSelect('optMaleGaze', MALE_GAZES);
+  fillStaticSelect('optHeightDiff', HEIGHT_DIFFS);
   const selShot = document.getElementById('optShotStyle');
   selShot.innerHTML = '';
   SHOT_STYLES.forEach(item => {
@@ -2300,6 +2336,8 @@ function buildAutoPresetName() {
     if (mp) parts.push(mp);
     const mg = findShort(MALE_GAZES, document.getElementById('optMaleGaze').value);
     if (mg) parts.push(mg);
+    const hd = findShort(HEIGHT_DIFFS, document.getElementById('optHeightDiff').value);
+    if (hd) parts.push(hd);
   }
   if (spotMode !== 'gemini') {
     const sp = getSelectedSpotObj();
@@ -2368,6 +2406,7 @@ function getCurrentPresetState() {
     optShotStyle: document.getElementById('optShotStyle').value,
     optMalePos: document.getElementById('optMalePos').value,
     optMaleGaze: document.getElementById('optMaleGaze').value,
+    optHeightDiff: document.getElementById('optHeightDiff').value,
     spiceTaste,
     spiceAirs: spiceAirs.slice(),
     spiceProp,
@@ -2404,7 +2443,7 @@ function applyPreset(id) {
   document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
   document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','selCustom'].forEach(k => {
     const el = document.getElementById(k);
     if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
       el.value = s[k];
@@ -2480,7 +2519,7 @@ function resetAllOptions() {
   document.getElementById('outfitKeepToggle').classList.remove('on');
   document.getElementById('outfitKeepPill').textContent = 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(id => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','selCustom'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('extraNote').value = '';
@@ -3166,6 +3205,7 @@ function buildDirectionBlock(isTwoShot) {
   const shotVal = document.getElementById('optShotStyle').value;
   const malePosVal = document.getElementById('optMalePos').value;
   const maleGazeVal = document.getElementById('optMaleGaze').value;
+  const heightDiffVal = document.getElementById('optHeightDiff').value;
 
   const tm = findPrompt(TIMES_OF_DAY, tmVal);
   const expr = findPrompt(EXPRESSIONS, exprVal);
@@ -3201,6 +3241,10 @@ function buildDirectionBlock(isTwoShot) {
     }
     if (tm) {
       lines.push('- TIME OF DAY & LIGHTING OVERRIDE (Both Subjects): ' + tm.replace(/her face/gi, 'BOTH faces'));
+    }
+    if (heightDiffVal) {
+      const hPrompt = buildHeightDiffPrompt(heightDiffVal);
+      if (hPrompt) lines.push('- CRITICAL HEIGHT DIFFERENCE & EYE-LEVEL PROPORTION OVERRIDE: ' + hPrompt);
     }
     if (malePos) {
       lines.push('- CRITICAL COUPLE POSITIONING & DEPTH OVERRIDE (Subject 1 Man Placement): ' + malePos);
@@ -3293,6 +3337,10 @@ function buildMergedPrompt() {
   if (!text) return '';
 
   const isTwoShot = isTwoShotBase(baseObj);
+  if (isTwoShot) {
+    const hVal = document.getElementById('optHeightDiff').value;
+    if (hVal) text = adaptBaseHeightWording(text, hVal);
+  }
 
   const spotBlock = buildSpotOverrideBlock();
   if (spotBlock) {
@@ -3722,7 +3770,7 @@ function restoreUiState() {
       document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
       document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','selCustom'].forEach(k => {
+      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','selCustom'].forEach(k => {
         const el = document.getElementById(k);
         if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
           el.value = s[k];
