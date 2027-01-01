@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v6.2</title>
+<title>Prompt Mixer v6.3</title>
 <style>
   :root {
     --bg: #121212;
@@ -351,7 +351,7 @@
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.2 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.3 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -448,10 +448,26 @@
             <select id="optMaleGaze" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
           </div>
         </div>
-        <div class="mt-8">
-          <label style="color:#e9d5ff;">📏 身長差バランス（手動専用・ガチャ外）</label>
-          <select id="optHeightDiff" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
+        <div class="grid-2 mt-8">
+          <div>
+            <label style="color:#e9d5ff;">📏 身長差バランス（手動専用）</label>
+            <select id="optHeightDiff" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
+          </div>
+          <div>
+            <label style="color:#e9d5ff;">🕰️ 男性の年齢感（手動専用）</label>
+            <select id="optMaleAgeShift" onchange="updatePreview()" style="font-size:13px; padding:8px 9px;"></select>
+          </div>
         </div>
+      </div>
+
+      <div class="mt-12">
+        <label>📸 参照写真の枚数（女性の顔精度アップ / 手動専用）</label>
+        <div class="chip-group" id="womanRefCountGroup">
+          <div class="chip active" data-val="1">女性 1枚（標準）</div>
+          <div class="chip" data-val="2">女性 2枚（推奨）</div>
+          <div class="chip" data-val="3">女性 3枚（最高精度）</div>
+        </div>
+        <div id="refOrderHint" class="tiny-hint" style="color:#93c5fd;">📤 送信順：1枚目＝女性（1枚・標準）</div>
       </div>
 
       <div class="mt-12">
@@ -1009,12 +1025,109 @@ const AGE_SHIFTS = [
   { val: 'older_more', label: 'しっかり大人っぽく（＋7〜10歳・上品な成熟美）', short: '年齢:+7~10歳' }
 ];
 
-function buildAgeShiftPrompt(ageVal, isTwoShot) {
+const MALE_AGE_SHIFTS = [
+  { val: '', label: 'そのまま（元写真の年齢感）', short: '' },
+  { val: 'match_woman', label: '👫 女性（妻）の年齢感に自然に寄せる', short: '男年齢:妻合わせ' },
+  { val: 'younger_slight', label: '少し若め（−3〜5歳・爽やかハリ）', short: '男年齢:-3~5歳' },
+  { val: 'younger_more', label: 'もっと若め（−7〜10歳・20代前半〜中盤）', short: '男年齢:-7~10歳' },
+  { val: 'older_slight', label: '少し大人っぽく（＋3〜5歳・渋みと余裕）', short: '男年齢:+3~5歳' },
+  { val: 'older_more', label: 'しっかり大人っぽく（＋7〜10歳・ダンディ成熟）', short: '男年齢:+7~10歳' }
+];
+
+function getWomanRefInfo(isTwoShot) {
+  const cnt = Number(womanRefCount) || 1;
+  if (isTwoShot) {
+    if (cnt === 2) {
+      return {
+        cnt: 2,
+        files: 'image_1.png and image_2.png',
+        ordinals: 'SECOND and THIRD uploaded images (image_1.png and image_2.png)',
+        totalWord: 'THREE',
+        guide: '📤 送信順：1枚目＝男性（1枚） → 2〜3枚目＝女性（正面＋別角度など2枚）'
+      };
+    }
+    if (cnt === 3) {
+      return {
+        cnt: 3,
+        files: 'image_1.png, image_2.png, and image_3.png',
+        ordinals: 'SECOND, THIRD, and FOURTH uploaded images (image_1.png, image_2.png, and image_3.png)',
+        totalWord: 'FOUR',
+        guide: '📤 送信順：1枚目＝男性（1枚） → 2〜4枚目＝女性（角度・表情違い3枚）'
+      };
+    }
+    return {
+      cnt: 1,
+      files: 'image_1.png',
+      ordinals: 'SECOND uploaded image (image_1.png)',
+      totalWord: 'TWO',
+      guide: '📤 送信順：1枚目＝男性（1枚） → 2枚目＝女性（1枚・標準）'
+    };
+  }
+  if (cnt === 2) {
+    return {
+      cnt: 2,
+      files: 'image_0.png and image_1.png',
+      ordinals: 'FIRST TWO uploaded images (image_0.png and image_1.png)',
+      totalWord: 'TWO',
+      guide: '📤 送信順：1〜2枚目＝女性（同じ人物を正面＋別角度など2枚）'
+    };
+  }
+  if (cnt === 3) {
+    return {
+      cnt: 3,
+      files: 'image_0.png, image_1.png, and image_2.png',
+      ordinals: 'FIRST THREE uploaded images (image_0.png, image_1.png, and image_2.png)',
+      totalWord: 'THREE',
+      guide: '📤 送信順：1〜3枚目＝女性（同じ人物を角度・表情違いで3枚）'
+    };
+  }
+  return {
+    cnt: 1,
+    files: 'image_0.png',
+    ordinals: 'VERY FIRST uploaded image (image_0.png)',
+    totalWord: 'ONE',
+    guide: '📤 送信順：1枚目＝女性（1枚・標準）'
+  };
+}
+
+function adaptBaseRefPhotos(text, isTwoShot) {
+  const info = getWomanRefInfo(isTwoShot);
+  if (info.cnt <= 1) return text;
+  if (!isTwoShot) {
+    text = text.replace(
+      /Strictly reference the facial identity from the VERY FIRST IMAGE I UPLOADED in this chat only\. Disregard any facial changes in the subsequent generated images\. Apply the following instructions to the original subject's identity:/i,
+      `Strictly reference the facial identity exclusively from the ${info.ordinals} I UPLOADED in this chat—ALL ${info.cnt} reference photos depict the EXACT SAME woman from slightly different angles/expressions. Synthesize a single, rock-solid, consistent 3D facial geometry, eye shape, nose, mouth, and unmistakable likeness from these ${info.cnt} reference photos only, and completely disregard any facial drift in subsequently generated images. Apply the following instructions to this original subject's identity:`
+    );
+    text = text.replace(
+      /Completely preserve the original facial identity from image_0\.png/i,
+      `Completely preserve the original facial identity synthesized faithfully from ${info.files} (all ${info.cnt} photos depict the exact same woman)`
+    );
+    return text;
+  }
+  text = text.replace(
+    /Strictly reference the facial identities from the TWO FIRST IMAGES I UPLOADED in this chat only:/i,
+    `Strictly reference the facial identities exclusively from the FIRST ${info.totalWord} IMAGES I UPLOADED in this chat only (1 photo for Subject 1 Man + ${info.cnt} multi-angle reference photos for Subject 2 Woman — completely disregard any facial drift in subsequently generated images):`
+  );
+  text = text.replace(
+    /- Subject 2 \(Woman\): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the woman in the SECOND uploaded image \(image_1\.png\)\./i,
+    `- Subject 2 (Woman): ALL ${info.cnt} of the ${info.ordinals} depict the EXACT SAME woman from slightly different angles/expressions. Synthesize a single, rock-solid, consistent 3D facial bone structure, eye shape, nose, mouth, and unmistakable likeness of Subject 2 (Woman) across all ${info.cnt} reference photos (${info.files}).`
+  );
+  text = text.replace(
+    /and image_1\.png \(Woman\)/gi,
+    `and ${info.files} (Woman — all ${info.cnt} photos depict the exact same woman)`
+  );
+  return text;
+}
+
+function buildAgeShiftPrompt(ageVal, isTwoShot, maleAgeVal) {
   if (!ageVal) return '';
-  const refImg = isTwoShot ? 'image_1.png' : 'image_0.png';
+  const refImg = getWomanRefInfo(isTwoShot).files;
   if (ageVal === 'match_man') {
     if (!isTwoShot) return '';
-    return `Naturally harmonize Subject 2 (Woman)'s apparent age and adult maturity so she seamlessly matches Subject 1 (Man, image_0.png) as a natural same-generation couple—subtly adjusting her apparent age slightly younger or more mature only as needed to match him harmoniously—while STRICTLY preserving her exact facial bone structure, eye shape, nose, mouth, and unmistakable identity from image_1.png.`;
+    if (maleAgeVal === 'match_woman') {
+      return `Naturally harmonize Subject 2 (Woman)'s apparent age so both Subject 1 and Subject 2 look like a natural same-generation couple—while STRICTLY preserving her exact facial bone structure, eye shape, nose, mouth, and unmistakable identity from ${refImg}.`;
+    }
+    return `Naturally harmonize Subject 2 (Woman)'s apparent age and adult maturity so she seamlessly matches Subject 1 (Man, image_0.png) as a natural same-generation couple—subtly adjusting her apparent age slightly younger or more mature only as needed to match him harmoniously—while STRICTLY preserving her exact facial bone structure, eye shape, nose, mouth, and unmistakable identity from ${refImg}.`;
   }
   if (ageVal === 'younger_slight') {
     return `Depict the EXACT SAME adult woman from ${refImg} looking subtly 3 to 5 years younger than her reference photo: slightly fresher, suppler skin elasticity, gently softer youthful cheek fullness, and bright fresh adult vitality. CRITICAL LIKENESS GUARD: Strictly preserve her unmistakable core facial bone structure, eye shape, nose, lips, and identity—never swap to a different or generic face.`;
@@ -1027,6 +1140,30 @@ function buildAgeShiftPrompt(ageVal, isTwoShot) {
   }
   if (ageVal === 'older_more') {
     return `Depict the EXACT SAME adult woman from ${refImg} looking gracefully 7 to 10 years more mature than her reference photo: elegant refined adult maturity, gracefully defined cheekbones and jawline, subtle realistic natural expression lines only around the eyes when smiling, and an attractive, composed mature-woman aura (graceful and radiant, NEVER gaunt or artificially aged). CRITICAL LIKENESS GUARD: Strictly preserve her exact core facial bone structure, eye shape, nose, lips, and unmistakable likeness.`;
+  }
+  return '';
+}
+
+function buildMaleAgeShiftPrompt(maleAgeVal, isTwoShot, womanAgeVal) {
+  if (!isTwoShot || !maleAgeVal) return '';
+  const wRef = getWomanRefInfo(true).files;
+  if (maleAgeVal === 'match_woman') {
+    if (womanAgeVal === 'match_man') {
+      return `Naturally harmonize Subject 1 (Man)'s apparent age so both Subject 1 and Subject 2 look like a cohesive same-generation couple—while STRICTLY preserving his exact facial bone structure, eyes, nose, mouth, and unmistakable identity from image_0.png (keeping his clean-shaven / ultra-light minimal facial hair grooming).`;
+    }
+    return `Naturally harmonize Subject 1 (Man)'s apparent age and adult maturity so he seamlessly matches Subject 2 (Woman, ${wRef}) as a natural same-generation couple—subtly adjusting his apparent age slightly younger or more mature only as needed to match her harmoniously—while STRICTLY preserving his exact facial bone structure, eyes, nose, mouth, and unmistakable identity from image_0.png (keeping his clean-shaven / ultra-light minimal facial hair grooming).`;
+  }
+  if (maleAgeVal === 'younger_slight') {
+    return `Depict the EXACT SAME adult man from image_0.png looking subtly 3 to 5 years younger than his reference photo: slightly fresher, firmer skin vitality, subtly more youthful facial contour, and bright natural masculine energy. CRITICAL LIKENESS GUARD: Strictly preserve his unmistakable core facial bone structure, eye shape, nose, mouth, and identity from image_0.png (keeping his clean-shaven / ultra-light minimal facial hair grooming)—never swap to a different or generic face.`;
+  }
+  if (maleAgeVal === 'younger_more') {
+    return `Depict the EXACT SAME man from image_0.png as a noticeably younger adult (roughly 7 to 10 years younger than his reference photo, with fresh early-to-mid-20s young-adult vitality): noticeably smoother youthful skin texture, fresher jawline, and lively young-adult masculine energy. CRITICAL LIKENESS GUARD: Strictly preserve his unmistakable eye shape, nose, mouth, and facial proportions from image_0.png so he remains 100% recognizable as the exact same person—keep him strictly an adult, cleanly groomed with minimal/no facial hair, and never swap to a generic face.`;
+  }
+  if (maleAgeVal === 'older_slight') {
+    return `Depict the EXACT SAME adult man from image_0.png looking subtly 3 to 5 years more mature than his reference photo: composed masculine poise, slightly sharper refined facial contour, and natural understated adult skin realism (strictly NO heavy artificial aging or deep harsh wrinkles). CRITICAL LIKENESS GUARD: Strictly preserve his exact facial bone structure, eyes, nose, mouth, and unmistakable likeness from image_0.png unchanged (keeping his neatly groomed light/minimal facial hair).`;
+  }
+  if (maleAgeVal === 'older_more') {
+    return `Depict the EXACT SAME adult man from image_0.png looking gracefully 7 to 10 years more mature than his reference photo: distinguished, attractive mature masculine poise, naturally defined cheekbones and jawline, subtle realistic natural smile lines only around the eyes, and a composed dandy-adult aura (healthy and dignified, NEVER gaunt or artificially aged). CRITICAL LIKENESS GUARD: Strictly preserve his exact core facial bone structure, eyes, nose, mouth, and unmistakable likeness from image_0.png (keeping his neatly groomed light/minimal facial hair).`;
   }
   return '';
 }
@@ -1201,9 +1338,9 @@ function buildShotStylePrompt(shotVal, isTwoShot) {
   }
   if (shotVal === 'mirror_selfie') {
     if (isTwoShot) {
-      return `AUTHENTIC INDOOR COUPLE MIRROR SELFIE: ${smartphoneLens} Photographed through a clean indoor wall mirror, vanity mirror, or full-length mirror naturally suited to the room/venue. Both Subject 1 (Man) and Subject 2 (Woman) stand closely snuggled together in front of the mirror (side-by-side or affectionate back-hug) while one of them holds a sleek modern smartphone neatly in one hand near chest or waist level to snap their reflection. CRITICAL LIKENESS GUARD: Hold the smartphone well below both of their faces so it NEVER covers or blocks Subject 1's face (image_0.png) or Subject 2's face (image_1.png).`;
+      return `AUTHENTIC INDOOR COUPLE MIRROR SELFIE: ${smartphoneLens} Photographed through a clean indoor wall mirror, vanity mirror, or full-length mirror naturally suited to the room/venue. Both Subject 1 (Man) and Subject 2 (Woman) stand closely snuggled together in front of the mirror (side-by-side or affectionate back-hug) while one of them holds a sleek modern smartphone neatly in one hand near chest or waist level to snap their reflection. CRITICAL LIKENESS GUARD: Hold the smartphone well below both of their faces so it NEVER covers or blocks Subject 1's face (image_0.png) or Subject 2's face (${getWomanRefInfo(true).files}).`;
     }
-    return `AUTHENTIC INDOOR MIRROR SELFIE (SOLO): ${smartphoneLens} Photographed through a clean indoor full-length mirror or vanity wall mirror naturally suited to the room/venue. She holds a sleek modern smartphone neatly in one hand around chest or waist level to snap her own outfit/portrait reflection. CRITICAL LIKENESS GUARD: Hold the smartphone clearly below her chin/chest level so it NEVER covers or blocks her eyes, nose, or lips—keeping her exact facial likeness from image_0.png 100% clear and unobstructed.`;
+    return `AUTHENTIC INDOOR MIRROR SELFIE (SOLO): ${smartphoneLens} Photographed through a clean indoor full-length mirror or vanity wall mirror naturally suited to the room/venue. She holds a sleek modern smartphone neatly in one hand around chest or waist level to snap her own outfit/portrait reflection. CRITICAL LIKENESS GUARD: Hold the smartphone clearly below her chin/chest level so it NEVER covers or blocks her eyes, nose, or lips—keeping her exact facial likeness from ${getWomanRefInfo(false).files} 100% clear and unobstructed.`;
   }
   return '';
 }
@@ -1373,9 +1510,10 @@ function buildSpiceBlock(isTwoShot) {
   }
 
   if (lines.length === 0) return '';
+  const wRefSpice = getWomanRefInfo(isTwoShot).files;
   const refNote = isTwoShot
-    ? 'Keep BOTH facial identities (image_0.png Man and image_1.png Woman) 100% sharp, clear, and faithfully preserved.'
-    : 'Keep her exact facial identity from image_0.png 100% sharp, clear, and faithfully preserved.';
+    ? `Keep BOTH facial identities (image_0.png Man and ${wRefSpice} Woman) 100% sharp, clear, and faithfully preserved.`
+    : `Keep her exact facial identity from ${wRefSpice} 100% sharp, clear, and faithfully preserved.`;
   return `【ONE-TAP SPICE & MOOD ACCENTS (Apply seamlessly onto the scene):
 ${lines.join('\n')}
 ${refNote}】`;
@@ -1470,10 +1608,10 @@ const HEIGHT_DIFFS = [
 
 function buildHeightDiffPrompt(heightVal) {
   if (heightVal === 'same') {
-    return 'Depict Subject 1 (Man, image_0.png) and Subject 2 (Woman, image_1.png) at nearly the exact same height, with the tops of their heads and their eye levels closely aligned when standing or sitting closely together (strictly do NOT make Subject 1 noticeably taller than Subject 2). Adjust shoulder-lean, arm-link, and back-hug postures naturally for a same-height couple.';
+    return `Depict Subject 1 (Man, image_0.png) and Subject 2 (Woman, ${getWomanRefInfo(true).files}) at nearly the exact same height, with the tops of their heads and their eye levels closely aligned when standing or sitting closely together (strictly do NOT make Subject 1 noticeably taller than Subject 2). Adjust shoulder-lean, arm-link, and back-hug postures naturally for a same-height couple.`;
   }
   if (heightVal === 'woman_taller') {
-    return 'Depict Subject 2 (Woman, image_1.png) as clearly and naturally taller than Subject 1 (Man, image_0.png) by roughly 5–10 cm: the top of her head, her eye level, and her shoulders sit noticeably higher than his when standing or sitting closely together (strictly OVERRIDE any default assumption that the man is taller). Adjust affectionate poses naturally for a taller-woman couple (such as her tilting her head warmly toward him or resting her chin/cheek lightly near his temple/head, while he stands close and confident beside or tucked closely behind her).';
+    return `Depict Subject 2 (Woman, ${getWomanRefInfo(true).files}) as clearly and naturally taller than Subject 1 (Man, image_0.png) by roughly 5–10 cm: the top of her head, her eye level, and her shoulders sit noticeably higher than his when standing or sitting closely together (strictly OVERRIDE any default assumption that the man is taller). Adjust affectionate poses naturally for a taller-woman couple (such as her tilting her head warmly toward him or resting her chin/cheek lightly near his temple/head, while he stands close and confident beside or tucked closely behind her).`;
   }
   return '';
 }
@@ -1590,6 +1728,7 @@ let lastSyncedBaseId = '';
 let spiceTaste = 'off';
 let spiceAirs = [];
 let spiceProp = 'off';
+let womanRefCount = '1';
 
 function normalizeData(obj) {
   const baseObj = obj && typeof obj === 'object' ? obj : JSON.parse(JSON.stringify(DEFAULT_DATA));
@@ -1710,6 +1849,7 @@ function initStaticOptions() {
   fillStaticSelect('optMalePos', MALE_POSITIONS);
   fillStaticSelect('optMaleGaze', MALE_GAZES);
   fillStaticSelect('optHeightDiff', HEIGHT_DIFFS);
+  fillStaticSelect('optMaleAgeShift', MALE_AGE_SHIFTS);
   const selShot = document.getElementById('optShotStyle');
   selShot.innerHTML = '';
   SHOT_STYLES.forEach(item => {
@@ -2338,6 +2478,8 @@ function buildAutoPresetName() {
     if (mg) parts.push(mg);
     const hd = findShort(HEIGHT_DIFFS, document.getElementById('optHeightDiff').value);
     if (hd) parts.push(hd);
+    const ma = findShort(MALE_AGE_SHIFTS, document.getElementById('optMaleAgeShift').value);
+    if (ma) parts.push(ma);
   }
   if (spotMode !== 'gemini') {
     const sp = getSelectedSpotObj();
@@ -2407,6 +2549,7 @@ function getCurrentPresetState() {
     optMalePos: document.getElementById('optMalePos').value,
     optMaleGaze: document.getElementById('optMaleGaze').value,
     optHeightDiff: document.getElementById('optHeightDiff').value,
+    optMaleAgeShift: document.getElementById('optMaleAgeShift').value,
     spiceTaste,
     spiceAirs: spiceAirs.slice(),
     spiceProp,
@@ -2443,7 +2586,7 @@ function applyPreset(id) {
   document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
   document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','selCustom'].forEach(k => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(k => {
     const el = document.getElementById(k);
     if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
       el.value = s[k];
@@ -2519,7 +2662,7 @@ function resetAllOptions() {
   document.getElementById('outfitKeepToggle').classList.remove('on');
   document.getElementById('outfitKeepPill').textContent = 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','selCustom'].forEach(id => {
+  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('extraNote').value = '';
@@ -2933,17 +3076,18 @@ function buildCustomOutfitOverrideBlock(isTwoShot) {
     ? ' (Override ONLY her clothing/outfit—preserve any eyewear instructions unless overridden by the Eyewear option below.)'
     : (profKey === 'ski' ? ' (Strictly NO helmet, NO beanie/hat covering hair, NO ski goggles, NO sunglasses, NO ski poles.)' : ' (Strictly NO sunglasses unless explicitly specified.)');
 
+  const wRefOut = getWomanRefInfo(isTwoShot).files;
   if (isTwoShot) {
     return `【CRITICAL OUTFIT OVERRIDE (${info.isChaos ? 'WILD FULL-RANDOM COUPLE STYLING' : 'FIXED COUPLE OUTFIT'}):
 Completely IGNORE and OVERRIDE the 【Outfits】 instructions above.${extraGuard}
-- Woman (Subject 2, image_1.png): Exclusively dress her in ${info.prompt}.
+- Woman (Subject 2, ${wRefOut}): Exclusively dress her in ${info.prompt}.
 - Man (Subject 1, image_0.png): Dress him in ${info.malePrompt}
-Keep both facial identities 100% preserved from image_0.png (Man) and image_1.png (Woman).】`;
+Keep both facial identities 100% preserved from image_0.png (Man) and ${wRefOut} (Woman).】`;
   }
 
   return `【CRITICAL OUTFIT OVERRIDE (${info.isChaos ? 'WILD FULL-RANDOM STYLING' : 'FIXED OUTFIT'}):
 Completely IGNORE and OVERRIDE the 【Outfit】 instructions above.${extraGuard}
-Exclusively dress the subject in ${info.prompt}. Keep the fabric textures, fit, and details crisp, natural, and photogenic while 100% preserving her facial identity from image_0.png.】`;
+Exclusively dress the subject in ${info.prompt}. Keep the fabric textures, fit, and details crisp, natural, and photogenic while 100% preserving her facial identity from ${wRefOut}.】`;
 }
 
 function onBaseChange() {
@@ -3031,6 +3175,8 @@ function updateBadgesAndStates() {
   syncShotStyleLabels(twoShot);
   const tsBanner = document.getElementById('twoShotBanner');
   if (tsBanner) tsBanner.style.display = twoShot ? 'block' : 'none';
+  const refHintEl = document.getElementById('refOrderHint');
+  if (refHintEl) refHintEl.textContent = getWomanRefInfo(twoShot).guide;
 
   const gWrap = document.getElementById('glassesCustomWrap');
   gWrap.classList.toggle('disabled-block', glassesMode !== 'custom');
@@ -3134,7 +3280,8 @@ function updateBadgesAndStates() {
 
 function buildAppearanceBlock(isTwoShot) {
   const lines = [];
-  const adaptRef = s => isTwoShot ? s.replace(/image_0\.png/gi, 'image_1.png') : s;
+  const wRef = getWomanRefInfo(isTwoShot).files;
+  const adaptRef = s => s.replace(/image_0\.png/gi, wRef);
 
   const hStyle = adaptRef(findPrompt(HAIR_STYLES, document.getElementById('optHairStyle').value));
   const hColor = findPrompt(HAIR_COLORS, document.getElementById('optHairColor').value);
@@ -3158,7 +3305,9 @@ function buildAppearanceBlock(isTwoShot) {
     lines.push((isTwoShot ? '- Makeup (Subject 2 Woman ONLY): ' : '- Makeup: ') + mk);
   }
 
-  const agePrompt = buildAgeShiftPrompt(document.getElementById('optAgeShift').value, isTwoShot);
+  const womanAgeVal = document.getElementById('optAgeShift').value;
+  const maleAgeVal = isTwoShot ? document.getElementById('optMaleAgeShift').value : '';
+  const agePrompt = buildAgeShiftPrompt(womanAgeVal, isTwoShot, maleAgeVal);
   if (agePrompt) {
     lines.push((isTwoShot ? '- Apparent Age & Maturity Adjustment (Subject 2 Woman ONLY): ' : '- Apparent Age & Maturity Adjustment: ') + agePrompt);
   }
@@ -3175,23 +3324,36 @@ function buildAppearanceBlock(isTwoShot) {
     const gShape = findPrompt(GLASSES_SHAPES, document.getElementById('optGlassesShape').value);
     const gColor = findPrompt(GLASSES_COLORS, document.getElementById('optGlassesColor').value);
     const gThick = findPrompt(GLASSES_THICKS, document.getElementById('optGlassesThick').value);
-    const refImg = isTwoShot ? 'image_1.png' : 'image_0.png';
-    lines.push(`${isTwoShot ? '- Eyewear (Subject 2 Woman ONLY — OVERRIDE any "NO eyewear" note for her): ' : '- Eyewear (OVERRIDE any "NO eyewear" note): '}Wearing ${gShape}, featuring a ${gThick} in a ${gColor}. Always use crystal-clear anti-reflective lenses so her eyes and exact likeness from ${refImg} remain clear and unobstructed.`);
+    lines.push(`${isTwoShot ? '- Eyewear (Subject 2 Woman ONLY — OVERRIDE any "NO eyewear" note for her): ' : '- Eyewear (OVERRIDE any "NO eyewear" note): '}Wearing ${gShape}, featuring a ${gThick} in a ${gColor}. Always use crystal-clear anti-reflective lenses so her eyes and exact likeness from ${wRef} remain clear and unobstructed.`);
   }
 
-  if (lines.length === 0) return '';
+  const maleAgePrompt = buildMaleAgeShiftPrompt(maleAgeVal, isTwoShot, womanAgeVal);
+  const blocks = [];
 
-  if (isTwoShot) {
-    return `【CUSTOM APPEARANCE & STYLING OVERRIDE FOR SUBJECT 2 (WOMAN ONLY — Preserve Both Core Facial Identities):
-Strictly apply the following custom hair, makeup, skin-glow, and eyewear styling EXCLUSIVELY to Subject 2 (the Woman from image_1.png), while keeping her exact facial bone structure, eye shape, nose, lips, and unmistakable likeness from image_1.png completely unchanged:
+  if (lines.length > 0) {
+    if (isTwoShot) {
+      const s1Guard = maleAgePrompt
+        ? `- CRITICAL GUARD FOR SUBJECT 1 (Man from image_0.png): Do NOT apply ANY of the above hairstyle, hair color, inner color, wet-hair, makeup, dewy skin glow, or eyewear changes to Subject 1 (Man). Apply ONLY Subject 1's dedicated apparent-age adjustment block below while keeping his masculine features and unmistakable likeness from image_0.png (with his clean-shaven / ultra-light minimal facial hair grooming).`
+        : `- CRITICAL GUARD FOR SUBJECT 1 (Man from image_0.png): Do NOT apply ANY of the above hairstyle, hair color, inner color, wet-hair, makeup, age adjustment, dewy skin glow, or eyewear changes to Subject 1 (Man). Keep Subject 1's exact apparent age, masculine features, and unmistakable likeness from image_0.png unchanged (with his clean-shaven / ultra-light minimal facial hair grooming).`;
+      blocks.push(`【CUSTOM APPEARANCE & STYLING OVERRIDE FOR SUBJECT 2 (WOMAN ONLY — Preserve Both Core Facial Identities):
+Strictly apply the following custom hair, makeup, skin-glow, and eyewear styling EXCLUSIVELY to Subject 2 (the Woman from ${wRef}), while keeping her exact facial bone structure, eye shape, nose, lips, and unmistakable likeness from ${wRef} completely unchanged:
 ${lines.join('\n')}
-- CRITICAL GUARD FOR SUBJECT 1 (Man from image_0.png): Do NOT apply ANY of the above hairstyle, hair color, inner color, wet-hair, makeup, age adjustment, dewy skin glow, or eyewear changes to Subject 1 (Man). Keep Subject 1's exact apparent age, masculine features, and unmistakable likeness from image_0.png unchanged (with his clean-shaven / ultra-light minimal facial hair grooming).】`;
+${s1Guard}】`);
+    } else {
+      blocks.push(`【CUSTOM APPEARANCE & STYLING OVERRIDE (Preserve Core Facial Identity):
+Strictly keep the exact facial bone structure, eye shape, nose, lips, and unmistakable likeness of ${wRef} completely unchanged, while applying the following custom styling:
+${lines.join('\n')}
+Always look unmistakably like the exact same woman from ${wRef}.】`);
+    }
   }
 
-  return `【CUSTOM APPEARANCE & STYLING OVERRIDE (Preserve Core Facial Identity):
-Strictly keep the exact facial bone structure, eye shape, nose, lips, and unmistakable likeness of image_0.png completely unchanged, while applying the following custom styling:
-${lines.join('\n')}
-Always look unmistakably like the exact same woman from image_0.png.】`;
+  if (maleAgePrompt) {
+    blocks.push(`【APPARENT AGE ADJUSTMENT FOR SUBJECT 1 (MAN, image_0.png ONLY — Preserve Both Core Facial Identities):
+${maleAgePrompt}
+- Do NOT apply this male age adjustment to Subject 2 (Woman, ${wRef}).】`);
+  }
+
+  return blocks.join('\n\n');
 }
 
 function buildDirectionBlock(isTwoShot) {
@@ -3292,7 +3454,7 @@ function buildDirectionBlock(isTwoShot) {
 
     if (lines.length === 0) return '';
     return `【CRITICAL TWO-SHOT DIRECTION OVERRIDE (Woman-Led Styling + Automatic Natural Male Follow):
-Override any conflicting shooting-style, time-of-day, positioning, expression, gaze, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these cohesive couple directions. Always keep BOTH Subject 1 (Man, image_0.png) and Subject 2 (Woman, image_1.png) clearly visible, well-proportioned, and naturally connected in the same frame:
+Override any conflicting shooting-style, time-of-day, positioning, expression, gaze, posture, hand gesture, camera angle, or framing instructions in the base prompt above with these cohesive couple directions. Always keep BOTH Subject 1 (Man, image_0.png) and Subject 2 (Woman, ${getWomanRefInfo(true).files}) clearly visible, well-proportioned, and naturally connected in the same frame:
 ${lines.join('\n')}】`;
   }
 
@@ -3337,6 +3499,7 @@ function buildMergedPrompt() {
   if (!text) return '';
 
   const isTwoShot = isTwoShotBase(baseObj);
+  text = adaptBaseRefPhotos(text, isTwoShot);
   if (isTwoShot) {
     const hVal = document.getElementById('optHeightDiff').value;
     if (hVal) text = adaptBaseHeightWording(text, hVal);
@@ -3359,11 +3522,12 @@ function buildMergedPrompt() {
 
   let outfitBlock = '';
   if (outfitKeep) {
+    const wRefKeep = getWomanRefInfo(isTwoShot).files;
     outfitBlock = isTwoShot
       ? `【CRITICAL OUTFIT OVERRIDE (KEEP PREVIOUS COUPLE OUTFITS):
-Completely IGNORE and OVERRIDE the 【Outfits】 instructions above. Instead, strictly copy and preserve the EXACT same outfits, colors, fabric textures, silhouettes, and accessories worn by BOTH Subject 1 (Man) and Subject 2 (Woman) in the IMMEDIATELY PRECEDING generated image in this chat. Keep both of their clothes consistent with the immediately preceding image, while STILL strictly referencing Subject 1's facial identity from image_0.png and Subject 2's facial identity from image_1.png only.】`
+Completely IGNORE and OVERRIDE the 【Outfits】 instructions above. Instead, strictly copy and preserve the EXACT same outfits, colors, fabric textures, silhouettes, and accessories worn by BOTH Subject 1 (Man) and Subject 2 (Woman) in the IMMEDIATELY PRECEDING generated image in this chat. Keep both of their clothes consistent with the immediately preceding image, while STILL strictly referencing Subject 1's facial identity from image_0.png and Subject 2's facial identity from ${wRefKeep} only.】`
       : `【CRITICAL OUTFIT OVERRIDE (KEEP PREVIOUS OUTFIT):
-Completely IGNORE and OVERRIDE the 【Outfit】 instructions above. Instead, strictly copy and preserve the EXACT same outfit, colors, fabric textures, silhouette, and accessories worn by the subject in the IMMEDIATELY PRECEDING generated image in this chat. Keep her clothing consistent with the immediately preceding image, while STILL strictly referencing her facial identity from the VERY FIRST IMAGE (image_0.png) only.】`;
+Completely IGNORE and OVERRIDE the 【Outfit】 instructions above. Instead, strictly copy and preserve the EXACT same outfit, colors, fabric textures, silhouette, and accessories worn by the subject in the IMMEDIATELY PRECEDING generated image in this chat. Keep her clothing consistent with the immediately preceding image, while STILL strictly referencing her facial identity from ${wRefKeep} only.】`;
   } else {
     outfitBlock = buildCustomOutfitOverrideBlock(isTwoShot);
   }
@@ -3384,8 +3548,13 @@ Completely IGNORE and OVERRIDE the 【Outfit】 instructions above. Instead, str
   const spiceBlock = buildSpiceBlock(isTwoShot);
   const customObj = data.customs.find(x => x.id === document.getElementById('selCustom').value);
   let customBlock = customObj ? customObj.body.trim() : '';
-  if (customBlock && isTwoShot) {
-    customBlock = `【APPLY FOLLOWING ADDON TO SUBJECT 2 (WOMAN, image_1.png) ONLY — Keep Subject 1 (Man, image_0.png) natural and unaffected】\n` + customBlock.replace(/image_0\.png/gi, 'image_1.png');
+  if (customBlock) {
+    const wRefAddon = getWomanRefInfo(isTwoShot).files;
+    if (isTwoShot) {
+      customBlock = `【APPLY FOLLOWING ADDON TO SUBJECT 2 (WOMAN, ${wRefAddon}) ONLY — Keep Subject 1 (Man, image_0.png) natural and unaffected】\n` + customBlock.replace(/image_0\.png/gi, wRefAddon);
+    } else if (Number(womanRefCount) > 1) {
+      customBlock = customBlock.replace(/image_0\.png/gi, wRefAddon);
+    }
   }
   const postPoseBlocks = [dirBlock, spiceBlock, customBlock].filter(Boolean).join('\n\n');
 
@@ -3743,6 +3912,7 @@ function saveUiState() {
       locks: locks,
       gachaMode: gachaMode,
       gachaIncludeTime: gachaIncludeTime,
+      womanRefCount: womanRefCount,
       accOpen: accOpen
     };
     localStorage.setItem(UI_STATE_KEY, JSON.stringify(uiState));
@@ -3770,7 +3940,7 @@ function restoreUiState() {
       document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
       document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','selCustom'].forEach(k => {
+      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(k => {
         const el = document.getElementById(k);
         if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
           el.value = s[k];
@@ -3822,6 +3992,11 @@ function restoreUiState() {
       renderGachaTimeBtn();
     }
 
+    if (saved.womanRefCount && ['1', '2', '3'].includes(String(saved.womanRefCount))) {
+      womanRefCount = String(saved.womanRefCount);
+      setChipActive('womanRefCountGroup', womanRefCount);
+    }
+
     if (Array.isArray(saved.accOpen)) {
       const accs = document.querySelectorAll('#tab-mix details.acc-card');
       saved.accOpen.forEach((isOpen, idx) => {
@@ -3854,6 +4029,7 @@ try {
   setupChips('spiceTasteGroup', v => spiceTaste = v);
   setupMultiChips('spiceAirGroup', () => spiceAirs, arr => spiceAirs = arr);
   setupChips('spicePropGroup', v => spiceProp = v);
+  setupChips('womanRefCountGroup', v => womanRefCount = v);
   populateSelects();
   restoreUiState();
   renderLocks();
