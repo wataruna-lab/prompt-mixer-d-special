@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v6.7</title>
+<title>Prompt Mixer v6.9</title>
 <style>
   :root {
     --bg: #121212;
@@ -616,12 +616,225 @@
     font-size: 12px;
     flex-shrink: 0;
   }
+  .label-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .guide-btn {
+    border: 1px solid rgba(236, 72, 153, 0.5);
+    background: rgba(236, 72, 153, 0.14);
+    color: #f9a8d4;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    line-height: 1.4;
+  }
+  .guide-btn:active { opacity: 0.75; }
+  .makeup-quick-desc {
+    display: none;
+    margin-top: 7px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(236, 72, 153, 0.08);
+    border: 1px solid rgba(236, 72, 153, 0.30);
+    font-size: 11.5px;
+    color: #f3e8ff;
+    line-height: 1.48;
+    cursor: pointer;
+  }
+  .makeup-quick-desc .mq-scenes {
+    display: block;
+    margin-top: 3px;
+    color: #93c5fd;
+    font-size: 11px;
+  }
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.76);
+    backdrop-filter: blur(4px);
+    padding: 14px 12px;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open {
+    display: flex;
+  }
+  .modal-sheet {
+    width: 100%;
+    max-width: 660px;
+    max-height: 86vh;
+    background: #181818;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  }
+  .modal-head {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #1e1e1e;
+  }
+  .modal-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #f9a8d4;
+    margin: 0;
+  }
+  .modal-close-btn {
+    border: 1px solid var(--border);
+    background: var(--input);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-subbar {
+    padding: 8px 14px;
+    font-size: 11px;
+    color: var(--muted);
+    background: #151515;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .modal-body {
+    padding: 10px 12px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mk-cat-heading {
+    font-size: 12px;
+    font-weight: 700;
+    color: #93c5fd;
+    margin: 12px 2px 7px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgba(79, 156, 255, 0.25);
+  }
+  .mk-cat-heading:first-child { margin-top: 2px; }
+  .mk-guide-card {
+    background: #222;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 11px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .mk-guide-card:active { background: #2b2b2b; }
+  .mk-guide-card.selected {
+    border-color: var(--gacha);
+    background: rgba(236, 72, 153, 0.12);
+  }
+  .mk-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 5px;
+  }
+  .mk-card-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .mk-pick-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--input);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .mk-guide-card.selected .mk-pick-pill {
+    background: var(--gacha);
+    color: #fff;
+  }
+  .mk-card-desc {
+    font-size: 12px;
+    color: #d4d4d4;
+    line-height: 1.5;
+  }
+  .mk-card-scenes {
+    font-size: 11px;
+    color: #93c5fd;
+    margin-top: 5px;
+  }
+  .guide-btn.hair-guide-btn {
+    border-color: rgba(79, 156, 255, 0.55);
+    background: rgba(79, 156, 255, 0.14);
+    color: #93c5fd;
+  }
+  .hair-quick-desc {
+    display: none;
+    margin-top: 7px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(79, 156, 255, 0.08);
+    border: 1px solid rgba(79, 156, 255, 0.30);
+    font-size: 11.5px;
+    color: #e0f2fe;
+    line-height: 1.48;
+    cursor: pointer;
+  }
+  .hair-quick-desc .hq-scenes {
+    display: block;
+    margin-top: 3px;
+    color: #f9a8d4;
+    font-size: 11px;
+  }
+  .modal-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #161616;
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
+  .modal-tab-btn {
+    flex: 1;
+    padding: 8px 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--input);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .modal-tab-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .mk-guide-card.selected-hair {
+    border-color: var(--accent);
+    background: rgba(79, 156, 255, 0.14);
+  }
+  .mk-guide-card.selected-hair .mk-pick-pill {
+    background: var(--accent);
+    color: #fff;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.7 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.9 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -900,10 +1113,24 @@
       </summary>
       <div class="acc-body">
         <div class="label-row">
-          <label>髪型アレンジ</label>
-          <button class="lock-btn" data-lock="hairStyle" onclick="toggleLock('hairStyle')">🔓</button>
+          <label>💇‍♀️ 髪型アレンジ（全35種）</label>
+          <div class="label-actions">
+            <button type="button" class="guide-btn hair-guide-btn" onclick="openHairGuide('style')">📖 解説図鑑</button>
+            <button class="lock-btn" data-lock="hairStyle" onclick="toggleLock('hairStyle')">🔓</button>
+          </div>
         </div>
         <select id="optHairStyle" onchange="updatePreview()"></select>
+        <div id="hairQuickDesc" class="hair-quick-desc" onclick="openHairGuide('style')" title="タップで髪型＆前髪解説図鑑を開く"></div>
+
+        <div class="label-row mt-12">
+          <label>✂️ 前髪アレンジ（独立上書き・全8種）</label>
+          <div class="label-actions">
+            <button type="button" class="guide-btn hair-guide-btn" onclick="openHairGuide('bangs')">📖 前髪図鑑</button>
+            <button class="lock-btn" data-lock="bangs" onclick="toggleLock('bangs')">🔓</button>
+          </div>
+        </div>
+        <select id="optBangs" onchange="updatePreview()"></select>
+        <div id="bangsQuickDesc" class="hair-quick-desc" onclick="openHairGuide('bangs')" title="タップで前髪解説図鑑を開く"></div>
 
         <div class="grid-2 mt-12">
           <div>
@@ -955,10 +1182,23 @@
       </summary>
       <div class="acc-body">
         <div class="label-row">
-          <label>💄 メイクスタイル（顔立ちは元写真固定）</label>
-          <button class="lock-btn" data-lock="makeup" onclick="toggleLock('makeup')">🔓</button>
+          <label>💄 メイクスタイル（全17種 / 顔立ちは元写真固定）</label>
+          <div class="label-actions">
+            <button type="button" class="guide-btn" onclick="openMakeupGuide()">📖 解説図鑑</button>
+            <button class="lock-btn" data-lock="makeup" onclick="toggleLock('makeup')">🔓</button>
+          </div>
         </div>
         <select id="optMakeup" onchange="updatePreview()"></select>
+        <div id="makeupQuickDesc" class="makeup-quick-desc" onclick="openMakeupGuide()" title="タップで全メイク解説図鑑を開く"></div>
+
+        <div id="makeupIntensityWrap" class="mt-8 disabled-block">
+          <label>🎚️ メイクの強弱（手動専用・ガチャ外）</label>
+          <div class="chip-group" id="makeupIntensityGroup">
+            <div class="chip" data-val="light">薄め（さりげなく）</div>
+            <div class="chip active" data-val="standard">標準</div>
+            <div class="chip pink-chip" data-val="strong">濃いめ（しっかり映え）</div>
+          </div>
+        </div>
 
         <div class="label-row mt-12">
           <label>🕰️ 年齢感バランス（手動専用・ガチャ外 / 女性のみ / ±15歳まで）</label>
@@ -1250,6 +1490,34 @@
   </div>
 </div>
 
+<!-- メイク解説図鑑モーダル（v6.8） -->
+<div id="makeupGuideModal" class="modal-overlay" onclick="if(event.target===this) closeMakeupGuide()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 class="modal-title">💄 メイク解説図鑑（タップでそのまま選択）</h2>
+      <button type="button" class="modal-close-btn" onclick="closeMakeupGuide()">✕ 閉じる</button>
+    </div>
+    <div class="modal-subbar">各メイクの仕上がり特徴と相性の良いシーン一覧です。カードをタップすると即反映されます。</div>
+    <div id="makeupGuideBody" class="modal-body"></div>
+  </div>
+</div>
+
+<!-- 髪型＆前髪 解説図鑑モーダル（v6.9） -->
+<div id="hairGuideModal" class="modal-overlay" onclick="if(event.target===this) closeHairGuide()">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 class="modal-title" style="color:#93c5fd;">💇‍♀️ 髪型＆前髪 解説図鑑（タップで選択）</h2>
+      <button type="button" class="modal-close-btn" onclick="closeHairGuide()">✕ 閉じる</button>
+    </div>
+    <div class="modal-tabs">
+      <button type="button" id="hairTabBtnStyle" class="modal-tab-btn active" onclick="switchHairGuideTab('style')">💇‍♀️ 髪型一覧（全35種）</button>
+      <button type="button" id="hairTabBtnBangs" class="modal-tab-btn" onclick="switchHairGuideTab('bangs')">✂️ 前髪一覧（全8種）</button>
+    </div>
+    <div id="hairGuideSubbar" class="modal-subbar">各スタイルの特徴と相性の良いシーン一覧です。カードをタップすると即反映されます。</div>
+    <div id="hairGuideBody" class="modal-body"></div>
+  </div>
+</div>
+
 <div id="toast" class="toast">コピーしました！</div>
 
 <script>
@@ -1274,28 +1542,341 @@ const PACK_V65_SCENES = [{"id": "b_tennis1", "title": "テニスコートv1", "f
 const BUILTIN_TWO_SHOTS = [{"id": "b_2shot_room1", "title": "ツーショット：自室v1", "body": "（ツーショット：自室v1）\nStrictly reference the facial identities from the TWO FIRST IMAGES I UPLOADED in this chat only:\n- Subject 1 (Man): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the man in the FIRST uploaded image (image_0.png).\n  - Facial Hair Grooming Override for Subject 1: Noticeably soften, lighten, and tone down his facial hair—render him neatly groomed with a clean-shaven face or only ultra-faint, barely visible light stubble (strictly NO thick beard, NO dark heavy stubble, and NO exaggerated facial hair).\n- Subject 2 (Woman): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the woman in the SECOND uploaded image (image_1.png).\nCRITICAL: Do NOT blend or mix facial features between the two people. Keep both faces 100% distinct and true to their respective reference photos.\n\n【Scene, Time of Day & Lighting (RANDOM COZY ROOM SPOT & TIME - Pick ONE evenly):\nRandomly select ONE cozy, stylish private bedroom/living-room spot:\n- Spot A (Cozy Bed Area): Relaxing together on or beside a neatly made bed with soft linens and pillows.\n- Spot B (Soft Rug & Low Table): Seated casually together on a plush floor rug near a low wooden table.\n- Spot C (Sunlit Curtained Window): Beside a bright curtained room window with soft natural light.\n- Spot D (Cozy Home Sofa Corner): Snuggled together on a comfortable modern fabric sofa.\nRandomly select ONE lighting mood: bright soft morning/daytime window light, warm golden-hour sunset glow streaming across the room, or cozy warm evening lamp lighting (always illuminating BOTH faces clearly, evenly, and naturally from the front).】\n\n【Outfits (Natural Relaxed Couple Homewear - Seasonally Coordinated):\n- Man (Subject 1): Clean, relaxed casual indoor attire (such as a neat fitted solid-color t-shirt, light cotton shirt, or soft thin knit sweater in white, navy, gray, or beige with casual pants/shorts).\n- Woman (Subject 2): Stylish, cute everyday summer/indoor outfit—randomly pick ONE fitted top (a chic fitted camisole, fitted sleeveless or short-sleeve ribbed knit top, fitted front-buttoned shirt, or soft summer blouse) paired with ONE bottom (a fitted mini tight skirt, cute pleated mini skirt, or fitted cozy room shorts) in soft coordinated tones (white, ivory, pastel pink, beige, soft blue, or charcoal).】\n\n【Pose, Chemistry, Angle & Framing (DYNAMIC NON-STATIC TWO-SHOT - Do NOT just stand stiffly side-by-side):\nRandomly select ONE natural, affectionate couple pose suited to the chosen spot (with realistic height difference — the man slightly taller than the woman):\n1. Cozy Shoulder Lean: Sitting closely together on the bed, sofa, or rug while the woman gently leans her head against his shoulder with warm relaxed smiles at the camera.\n2. Playful Back-Hug / Over-Shoulder: Standing or kneeling closely by the window or bed as he gently wraps an arm around her shoulders/waist from slightly behind, heads tilted close together.\n3. Close-Up High-Angle Couple Selfie: Intimate selfie POV taken slightly from above as they tilt their heads closely cheek-to-cheek with playful candid smiles (optional cute peace sign or finger-heart).\n4. Front-and-Back Peek Pose: Seated at the desk/table or on the floor rug, she leans playfully from slightly behind with her hands resting lightly on his shoulders, peeking her smiling face right beside his.\n5. Relaxed Bed/Rug Lounging: Propped up comfortably side-by-side on elbows or sitting with legs tucked casually on the rug/bed, angled diagonally toward each other and smiling warmly at the camera.\n- Camera Angle & Framing: Commit to a candid, flattering perspective (slightly high-angle selfie POV, intimate 45-degree three-quarter view, foreground curtain/lamp bokeh, or classic warm eye-level) in bust-up to waist-up framing so BOTH faces remain large, sharp, and crystal clear. Strictly NO distant wide shots.】\n\nCompletely preserve the exact distinct facial identities of image_0.png (Man, light/minimal facial hair) and image_1.png (Woman), Authentic candid Japanese lifestyle couple photography, natural 35mm lens look, realistic skin texture, natural background bokeh, sharp focus on both faces.", "fav": false}, {"id": "b_2shot_ski1", "title": "ツーショット：スキーゲレンデv1", "body": "（ツーショット：スキーゲレンデv1）\nStrictly reference the facial identities from the TWO FIRST IMAGES I UPLOADED in this chat only:\n- Subject 1 (Man): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the man in the FIRST uploaded image (image_0.png).\n  - Facial Hair Grooming Override for Subject 1: Noticeably soften, lighten, and tone down his facial hair—render him neatly groomed with a clean-shaven face or only ultra-faint, barely visible light stubble (strictly NO thick beard, NO dark heavy stubble, and NO exaggerated facial hair).\n- Subject 2 (Woman): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the woman in the SECOND uploaded image (image_1.png).\nCRITICAL: Do NOT blend or mix facial features between the two people. Keep both faces 100% distinct and true to their respective reference photos.\n\n【Scene, Time of Day & Lighting (RANDOM NAEBA-STYLE SKI RESORT SPOT & TIME - Pick ONE evenly):\nRandomly select ONE scenic, uncrowded Japanese alpine ski-resort spot (Naeba Prince Hotel winter resort vibe):\n- Spot A (Pair Chairlift Ride): Seated closely together on an open-air two-seater ski chairlift gliding above sparkling white snow, with lift towers and snowy slopes softly blurred behind.\n- Spot B (Inside Scenic Gondola Cabin): Inside a mountain gondola cabin surrounded by panoramic windows framing vast snowy peaks outside.\n- Spot C (Snowy Slope Facing Mountain Range): Out on a pristine wide snow-covered ski run overlooking majestic snow-capped mountain ridges and winter sky behind.\n- Spot D (Snowy Slope Facing Grand Resort Hotel): Out on the snowy ski slope with a grand, iconic long horizontal snow-resort hotel building standing at the base of the mountain (rows of warm glowing hotel windows softly blurred behind at dusk and night).\nRandomly select ONE time of day:\n- Bright Sunny Daytime: Crisp blue-sky winter sunlight with luminous natural snow-bounce lighting on both faces.\n- Golden Hour Sunset: Warm amber-and-pink alpine sunset glow across the snow with golden rim light.\n- Night Skiing (Nighter): Magical snowy night ski slope lit by bright floodlights, glittering snow, and warm glowing hotel window bokeh (always keeping BOTH faces clearly and warmly illuminated from the front).】\n\n【Outfits (Stylish Coordinated Winter Ski Wear - Faces & Hair Completely Unobstructed):\nBoth wear sleek, modern, well-fitted alpine ski jackets (zipped partially open at the collar to show tidy knit layers underneath) and slim ski pants in tasteful coordinated or contrasting winter colors (crisp white, black, navy, ivory, ice blue, charcoal, or soft blush pink).\nStrictly NO helmets, NO beanies/hats, NO ski goggles, NO sunglasses, and NO skis or ski poles held in hands—keep both faces, eyes, and hairstyles 100% clear and unobstructed.】\n\n【Pose, Chemistry, Angle & Framing (DYNAMIC COUPLE SNOW POSES - Do NOT just stand stiffly side-by-side):\nRandomly select ONE natural, fun couple pose matched to the chosen spot (realistic height difference — man slightly taller):\n- If Spot A (Chairlift) or Spot B (Gondola):\n  1. Close-Up Ride Selfie: Sitting pressed close shoulder-to-shoulder on the chairlift or gondola bench, leaning heads warmly together in a slightly high-angle candid selfie POV.\n  2. Gondola Cozy Lean / Across View (Spot B): Either she leans her head playfully onto his shoulder looking at the camera, or they lean slightly forward together by the panoramic snowy window with bright smiles.\n- If Spot C (Mountain View) or Spot D (Hotel View):\n  1. Playful Snow-Lying High Angle: Both lying/reclining playfully side-by-side (or heads angled close together) on the soft fluffy white snow, photographed from a charming high angle looking down as both grin brightly up at the camera.\n  2. Snowy Back-Hug Embrace: He stands half a step behind her wrapping his arms warmly around her shoulders in the snow, both smiling radiantly toward the camera against the mountains or lit-up hotel.\n  3. Hand-in-Hand Staggered Look-Back: Walking slightly staggered in depth across the snowy slope holding hands, both turning back over their shoulders toward the camera with joyful laughs.\n  4. Playful Snow Crouch / Arm-Link: Crouching playfully together in the fresh snow (or her linking her arm warmly through his and looking up with a bright smile), candid winter trip energy.\n- Camera Angle & Framing: Commit to a dynamic, flattering angle (distinct high angle, dramatic low angle against peaks/hotel, candid dutch angle, or intimate selfie POV) in bust-up to waist-up framing so BOTH faces are large, crisp, and completely recognizable. Strictly NO distant wide shots and no crowded skiers.】\n\nCompletely preserve the exact distinct facial identities of image_0.png (Man, light/minimal facial hair) and image_1.png (Woman), Authentic candid winter couple travel photography, natural 35mm lens look, realistic skin texture, natural background bokeh, sharp focus on both faces.", "fav": false}, {"id": "b_2shot_skihotel1", "title": "ツーショット：スキーホテルv1", "body": "（ツーショット：スキーホテルv1）\nStrictly reference the facial identities from the TWO FIRST IMAGES I UPLOADED in this chat only:\n- Subject 1 (Man): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the man in the FIRST uploaded image (image_0.png).\n  - Facial Hair Grooming Override for Subject 1: Noticeably soften, lighten, and tone down his facial hair—render him neatly groomed with a clean-shaven face or only ultra-faint, barely visible light stubble (strictly NO thick beard, NO dark heavy stubble, and NO exaggerated facial hair).\n- Subject 2 (Woman): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the woman in the SECOND uploaded image (image_1.png).\nCRITICAL: Do NOT blend or mix facial features between the two people. Keep both faces 100% distinct and true to their respective reference photos.\n\n【Scene, Time of Day & Lighting (RANDOM NAEBA-STYLE SKI HOTEL SPOT & TIME - Pick ONE evenly):\nRandomly select ONE uncrowded spot inside a grand Japanese ski-resort hotel (Naeba Prince Hotel vibe):\n- Spot A (Slope-View Lobby Lounge): On a plush sofa or by towering glass windows in a warm resort lobby overlooking snowy ski slopes outside.\n- Spot B (Long Retro Hotel Corridor): Walking along a classic, long carpeted guestroom corridor with warm wall sconces and nostalgic depth blurred behind.\n- Spot C (Slope-View Hotel Restaurant): Seated at a warm hotel restaurant/cafe table beside wide windows overlooking the snowy ski runs.\n- Spot D (Heated Slope-View Guest Room): Inside a cozy, well-heated private hotel room with wide windows opening directly onto the snowy ski slope right outside.\nRandomly select ONE time of day: bright snow-reflected daytime, golden-hour sunset across the snow, or magical nighter view where the snowy slope outside glows brightly under night-skiing floodlights while the interior is warmly lit by cozy hotel lamps (always illuminating BOTH faces clearly and warmly from the front).】\n\n【Outfits (STRICTLY MATCHED TO CHOSEN SPOT - Indoor Resort vs. Warm Heated Room, NO eyewear/hats):\n- If Spot A (Lobby), Spot B (Corridor), or Spot C (Restaurant):\n  - Man (Subject 1): Polished smart-casual winter resort wear (fine knit sweater, turtleneck, or neat casual jacket over a shirt in navy, charcoal, camel, or ivory).\n  - Woman (Subject 2): Chic winter indoor date fashion—fitted off-shoulder knit, ribbed knit top, or cardigan paired with a fitted mini tight skirt or pleated mini skirt and sheer black tights (or a fitted knit mini dress) in snow white, ivory, soft pink, camel, or black.\n- If Spot D (Heated Private Guest Room — Warm Indoor Contrast against Freezing Snow Outside):\n  - Man (Subject 1): Relaxed light indoor top (clean soft t-shirt, thin long-sleeve knit, or casual unbuttoned shirt over tee).\n  - Woman (Subject 2): Light, relaxed warm-room outfit—a chic fitted camisole, fitted sleeveless or short-sleeve ribbed knit top, or light off-shoulder top paired with a cute mini skirt or fitted cozy room shorts.】\n\n【Pose, Chemistry, Angle & Framing (DYNAMIC NON-STATIC TWO-SHOT - Match naturally to chosen spot):\nRandomly select ONE authentic, heartwarming couple pose (realistic height difference — man slightly taller):\n1. Corridor Stroll Look-Back (Spot B): Walking slightly staggered hand-in-hand down the long carpeted hallway, both turning back over their shoulders toward the camera with natural happy smiles.\n2. Slope-View Window Back-Hug (Spot A/D): Standing by the huge snowy slope-view window as he gently embraces her from slightly behind with hands lightly on her shoulders/waist, both smiling warmly at the camera.\n3. Warm Drink Toast at Table (Spot C/A): Seated closely side-by-side or diagonally across the window-side restaurant table, lightly clinking warm ceramic coffee/cocoa mugs or evening drinks in a cheerful candid toast.\n4. Cozy Sofa/Bed Shoulder-Rest Selfie (Spot A/D): Relaxing close together on the lobby sofa or guestroom bed as she rests her head lightly on his shoulder, captured in an intimate close-up selfie POV or three-quarter shot.\n5. Window-Side Arm-Link & Glance (Spot A/C/D): Standing angled slightly diagonally near the illuminated nighter/snowy window while she links her arm warmly through his and leans slightly toward him with a bright smile.\n- Camera Angle & Framing: Commit to a flattering cinematic angle (intimate date POV, foreground cup/curtain bokeh, slightly high-angle selfie, or 45-degree three-quarter view) in bust-up to waist-up framing so BOTH faces stay sharp, clear, and prominent. Strictly NO wide shots or other guests.】\n\nCompletely preserve the exact distinct facial identities of image_0.png (Man, light/minimal facial hair) and image_1.png (Woman), Authentic candid Japanese winter-resort couple photography, natural 35mm lens look, realistic skin texture, natural background bokeh, sharp focus on both faces.", "fav": false}, {"id": "b_2shot_tower1", "title": "ツーショット：タワマン夜景v1", "body": "（ツーショット：タワマン夜景v1）\nStrictly reference the facial identities from the TWO FIRST IMAGES I UPLOADED in this chat only:\n- Subject 1 (Man): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the man in the FIRST uploaded image (image_0.png).\n  - Facial Hair Grooming Override for Subject 1: Noticeably soften, lighten, and tone down his facial hair—render him neatly groomed with a clean-shaven face or only ultra-faint, barely visible light stubble (strictly NO thick beard, NO dark heavy stubble, and NO exaggerated facial hair).\n- Subject 2 (Woman): Strictly preserve the exact facial bone structure, eyes, nose, mouth, and unmistakable likeness of the woman in the SECOND uploaded image (image_1.png).\nCRITICAL: Do NOT blend or mix facial features between the two people. Keep both faces 100% distinct and true to their respective reference photos.\n\n【Scene & Lighting (RANDOM HIGH-RISE NIGHT SPOT & MOODY LUXURY LIGHTING - Pick ONE evenly):\nRandomly select ONE quiet, luxurious high-rise Tokyo apartment night spot overlooking glittering city skyline bokeh:\n- Spot A (Floor-to-Ceiling Skyline Window): Beside towering panoramic glass windows framed by dazzling blurred night skyscrapers and city lights.\n- Spot B (Plush Luxury Living Sofa): Relaxing together on a sleek dark leather or velvet living-room sofa under soft warm indirect lighting.\n- Spot C (Stone Kitchen Island / Dining Bar Counter): Beside a minimalist dark-stone island counter lit by warm designer pendant lights.\n- Spot D (High-Rise Glass Balcony): Out on a sleek glass-railed high-rise balcony overlooking the sparkling Tokyo night skyline.\nLighting: Romantic luxury evening atmosphere combining luminous city-skyline bokeh backlighting with warm amber indirect indoor lighting (CRITICAL: always keep BOTH faces warmly, softly, and clearly illuminated from the front so neither face falls into dark shadow).】\n\n【Outfits (Sophisticated Adult Evening Couple Styling - Coordinated & Chic):\n- Man (Subject 1): Sleek, refined adult evening casual (such as a well-fitted black, navy, or charcoal button-down shirt with sleeves lightly rolled, or a fine luxury dark knit sweater).\n- Woman (Subject 2): Chic, subtly alluring upscale evening loungewear or date fashion—randomly pick ONE: a sleek fitted sleeveless satin blouse or off-shoulder knit paired with a fitted mini tight skirt with a side slit (or sleek faux-leather mini skirt), OR a sophisticated fitted sleeveless ribbed-knit/satin mini dress in champagne ivory, black, burgundy, pearl white, or navy.】\n\n【Pose, Chemistry, Angle & Framing (ADULT CHIC NON-STATIC COUPLE POSES - Do NOT just stand stiffly side-by-side):\nRandomly select ONE polished, intimate couple pose suited to the chosen spot (realistic height difference — man slightly taller):\n1. Panoramic Skyline Back-Hug: Standing by the floor-to-ceiling night window or glass balcony as he stands half a step behind her with his arms wrapped gently around her waist/shoulders, both glancing warmly over toward the camera with poised smiles.\n2. Luxury Sofa Snuggle: Seated closely on the plush sofa, she leans comfortably back against his chest or rests her head softly on his shoulder while he puts an arm around her—relaxed, affectionate adult vibe.\n3. Island Counter Wine/Champagne Toast: Seated or leaning stylishly at the stone counter, lightly clinking two wine or champagne glasses together in a warm celebratory smile toward the camera.\n4. Staggered Depth Window Lean: He leans casually with one shoulder against the tall window frame while she stands slightly in front angled toward him with one hand resting lightly on his arm/chest, both looking calmly toward the camera.\n5. Intimate Night-View Close-Up Selfie: Close, atmospheric cheek-to-cheek selfie framed by dazzling golden city bokeh lights behind them, warm subtle smiles.\n- Camera Angle & Framing: Commit to a cinematic luxury-lifestyle perspective (45-degree three-quarter view, foreground glass-rim or lamp bokeh, slight dutch angle, or intimate close-up POV) in bust-up to waist-up framing so BOTH faces stay sharp, luminous, and unmistakably true to life. Strictly NO distant wide shots.】\n\nCompletely preserve the exact distinct facial identities of image_0.png (Man, light/minimal facial hair) and image_1.png (Woman), Professional luxury lifestyle couple night portrait photography, natural 35mm lens look, realistic skin texture, dreamy skyline bokeh, sharp focus on both faces.", "fav": false}];
 
 // ==================== 独立オプション定義 ====================
+const HAIR_CATEGORIES = [
+  { key: 'base', label: '✨ 元の髪ベース' },
+  { key: 'short', label: '✂️ ショート系' },
+  { key: 'bob', label: '🎀 ボブ系' },
+  { key: 'medium', label: '🌸 ミディアム系' },
+  { key: 'long', label: '💫 ロング系' },
+  { key: 'arrange', label: '🎀 アレンジ・まとめ髪系' },
+  { key: 'random', label: '🎲 ランダム系' }
+];
+
 const HAIR_STYLES = [
-  { val: '', label: 'なし（元の髪 / ベース任せ）', short: '', prompt: '' },
-  { val: 'random_all', label: '🎲 ランダム（定番スタイルから自動）', short: '髪ランダム', prompt: 'Randomly choose ONE flattering hairstyle arrangement (soft natural straight, gentle loose waves, chic half-up twist, tidy low ponytail, cute high ponytail, relaxed low bun/chignon with wispy strands, claw-clip updo, or sleek hair tucked behind one ear).' },
-  { val: 'keep_orig', label: '元の髪型キープ（ダウン）', short: '元の髪', prompt: 'Strictly keep her exact original hairstyle and hair length from image_0.png completely down and natural.' },
-  { val: 'ear_tuck', label: '元の髪型＋片耳掛け', short: '片耳掛け', prompt: 'Keep her exact original hairstyle and length from image_0.png down, casually tucking one side neatly behind her ear to reveal her jawline and ear.' },
-  { val: 'short_bob', label: '【ボブ】ショートボブ', short: 'ショートボブ', prompt: 'A chic, soft chin-length Japanese short bob with airy wispy bangs and gentle rounded volume framing her face.' },
-  { val: 'onecurl_bob', label: '【ボブ】ワンカールボブ（内巻き）', short: 'ワンカールボブ', prompt: 'A neat, cute jaw-to-shoulder-length one-curl bob with soft inward-curled ends and light see-through bangs.' },
-  { val: 'outflip_bob', label: '【ボブ】外ハネボブ（軽やか）', short: '外ハネボブ', prompt: 'A trendy, effortless shoulder-grazing out-flip bob with stylish lightly flipped-out ends and soft face-framing strands.' },
-  { val: 'layer_medium', label: '【ミディアム】レイヤーミディアム', short: 'レイヤーミディ', prompt: 'A natural, airy layered medium-length hairstyle falling just past the shoulders with light face-framing layers and wispy bangs.' },
-  { val: 'kubire_medium', label: '【ミディアム】くびれミディアム', short: 'くびれミディ', prompt: 'A flattering Japanese "kubire" hourglass-silhouette medium hairstyle with soft face-framing volume, tucked-in neck curve, and lightly flipped-out ends.' },
-  { val: 'nuance_medium', label: '【ミディアム】ニュアンスウェーブ', short: 'ニュアンスミディ', prompt: 'A soft, effortless shoulder-to-chest-length medium hairstyle with gentle natural nuance waves and airy bangs.' },
-  { val: 'straight_sleek', label: '【ロング】さらさらストレート（シースルー前髪）', short: 'ストレート', prompt: 'Sleek, glossy natural straight hair with airy wispy see-through bangs and delicate face-framing side strands.' },
-  { val: 'loose_waves', label: '【ロング】ゆるふわ巻き髪（ソフトウェーブ）', short: 'ゆる巻き', prompt: 'Soft, airy, romantic loose waves with gentle movement and delicate face-framing tendrils.' },
-  { val: 'yoshinmori', label: '【ロング】韓国風ヨシンモリ（大きめくびれ巻き）', short: 'ヨシンモリ', prompt: 'Glamorous, voluminous Korean-style loose waves (yoshinmori / big S-curls) with elegant swept side-bangs.' },
-  { val: 'hime_straight', label: '【ロング】姫カット風・顔周りレイヤー', short: '姫カット', prompt: 'Sleek glossy straight hair featuring delicate Japanese face-framing hime-cut cheek-length side strands and airy bangs.' },
-  { val: 'half_up', label: '【アレンジ】ハーフアップ（上品・可愛め）', short: 'ハーフアップ', prompt: 'A chic, feminine half-up half-down hairstyle with soft loose waves flowing below and wispy face-framing strands.' },
-  { val: 'low_ponytail', label: '【アレンジ】低めポニーテール（大人・知的）', short: '低ポニテ', prompt: 'A neat, effortlessly chic low ponytail tied softly at the nape with loose wispy face-framing tendrils.' },
-  { val: 'high_ponytail', label: '【アレンジ】高めポニーテール（元気・爽やか）', short: '高ポニテ', prompt: 'A lively, cute high ponytail with soft bounce, airy bangs, and delicate face-framing strands.' },
-  { val: 'low_bun', label: '【アレンジ】ゆるお団子 / 低めシニヨン', short: '低お団子', prompt: 'An effortlessly neat, relaxed low chignon/bun tied softly at the back with delicate loose face-framing tendrils.' },
-  { val: 'claw_clip', label: '【アレンジ】ヘアクリップまとめ髪（フレンチツイスト）', short: 'クリップまとめ', prompt: 'A chic, relaxed French-twist updo gathered casually with a stylish minimalist claw clip and soft wispy strands framing her face.' },
-  { val: 'low_twintails', label: '【アレンジ】低めツインテール / ハーフツイン', short: '低ツイン', prompt: 'Playful, tasteful low twin-tails (or cute half twin-tails) with soft waves and wispy bangs.' },
-  { val: 'side_braid', label: '【アレンジ】ゆる三つ編み / サイド編み下ろし', short: '三つ編み', prompt: 'A gentle, romantic loose side braid draped softly over one shoulder with wispy face-framing strands.' }
+  { val: '', cat: '', label: 'なし（元の髪 / ベース任せ）', short: '', desc: '', scenes: '', prompt: '' },
+
+  // ✨ 元の髪ベース
+  {
+    val: 'keep_orig', cat: 'base',
+    label: '元の髪型キープ（ダウン）', short: '元の髪',
+    desc: '参照写真の髪型・長さをそのまま忠実にキープして下ろした自然なスタイル。',
+    scenes: '万能 / 本人再現を最優先したいとき',
+    prompt: 'Strictly keep her exact original hairstyle and hair length from image_0.png completely down and natural.'
+  },
+  {
+    val: 'ear_tuck', cat: 'base',
+    label: '元の髪型＋片耳掛け', short: '片耳掛け',
+    desc: '元の髪型をキープしつつ片側だけ耳に掛けて、輪郭と耳元をすっきり見せる抜け感アレンジ。',
+    scenes: 'カフェ / オフィス / 居酒屋 / 図書館・美術館',
+    prompt: 'Keep her exact original hairstyle and length from image_0.png down, casually tucking one side neatly behind her ear to reveal her jawline and ear.'
+  },
+
+  // ✂️ ショート系（NEW）
+  {
+    val: 'handsome_short', cat: 'short',
+    label: 'ハンサムショート（前髪長め・クール美人）', short: 'ハンサムショート',
+    desc: '襟足をすっきりタイトに収め、長めの前髪をサイドへ流した洗練大人ショート。一気にクールで都会的な色気が出る。',
+    scenes: '都会クール / オフィス / 秋丸の内 / ナイトバー / モードメイク',
+    prompt: 'A chic, sophisticated Japanese "handsome short" haircut with a clean tapered nape, sleek side contours, and longer face-framing front strands swept stylishly across her brow for a cool adult-chic look.'
+  },
+  {
+    val: 'round_short', cat: 'short',
+    label: '丸みショート / マッシュショート（可愛め・透明感）', short: '丸みショート',
+    desc: '後頭部にふんわり丸みを持たせた王道フェミニンショート。軽やかで首元が美しく見え、清潔感と透明感が引き立つ。',
+    scenes: '朝ラン / テニスコート / カフェ / 白湯メイク / ナチュラルメイク',
+    prompt: 'A soft, feminine rounded Japanese short haircut (mash short) with airy rounded crown volume, gentle tucked-in nape, delicate wispy bangs, and light face-framing side strands.'
+  },
+  {
+    val: 'short_wolf', cat: 'short',
+    label: 'ショートウルフ（軽め・こなれ外ハネ）', short: 'ショートウルフ',
+    desc: 'トップはふんわり、襟足を少し長めに残して軽く外ハネさせた今どきショートウルフ。アンニュイさもストリート感も出せる。',
+    scenes: '夜コインランドリー / 昭和レトロ横丁 / 渋谷ギャル / 都会クール',
+    prompt: 'A trendy, airy Japanese short wolf cut with light layered crown volume, wispy face-framing layers, and subtly flipped-out slightly longer nape ends for an effortless modern edge.'
+  },
+
+  // 🎀 ボブ系
+  {
+    val: 'short_bob', cat: 'bob',
+    label: 'ショートボブ（あごライン・ふんわり）', short: 'ショートボブ',
+    desc: 'あごラインでふんわり丸く収めた王道ショートボブ。小顔見え＆可愛らしさの鉄板シルエット。',
+    scenes: 'カフェ / 春桜 / いちご狩り / 朝ホテル',
+    prompt: 'A chic, soft chin-length Japanese short bob with airy wispy bangs and gentle rounded volume framing her face.'
+  },
+  {
+    val: 'onecurl_bob', cat: 'bob',
+    label: 'ワンカールボブ（内巻き・清楚）', short: 'ワンカールボブ',
+    desc: 'あご〜肩上の長さで毛先をくるんと内巻きに整えた上品ボブ。清楚で好感度の高い仕上がり。',
+    scenes: 'オフィス / 図書館・美術館 / カフェ / ナース',
+    prompt: 'A neat, cute jaw-to-shoulder-length one-curl bob with soft inward-curled ends and light see-through bangs.'
+  },
+  {
+    val: 'outflip_bob', cat: 'bob',
+    label: '外ハネボブ（軽やか・今っぽ）', short: '外ハネボブ',
+    desc: '肩ギリギリの毛先を軽やかに外ハネさせたトレンドボブ。カジュアルからきれいめまで幅広く似合う。',
+    scenes: 'カフェ / インテリア巡り / ドライブ / 朝ラン / 居酒屋',
+    prompt: 'A trendy, effortless shoulder-grazing out-flip bob with stylish lightly flipped-out ends and soft face-framing strands.'
+  },
+  {
+    val: 'tassel_bob', cat: 'bob',
+    label: '切りっぱなしボブ / タッセルボブ（直線毛先×ツヤ）', short: '切りっぱなしボブ',
+    desc: '毛先をぱつっと直線的に切り揃えた韓国・都会派ボブ。濡れ髪（軽め）と合わせると一気に雑誌スナップ感が出る。',
+    scenes: '都会クール / レイニー都会 / カフェ / 濡れ髪オプション◎',
+    prompt: 'A sleek, glossy straight blunt-cut bob (Korean tassel bob) with crisp horizontal chin-to-collarbone ends, smooth polished texture, and minimalist chic lines.'
+  },
+  {
+    val: 'kakiage_bob', cat: 'bob',
+    label: 'かきあげワンレンボブ（前髪なし・大人色気）', short: 'かきあげボブ',
+    desc: '前髪を根元からふわっとかきあげて流すワンレンボブ。可愛い寄りのボブを一気に大人セクシー路線へ振る万能スタイル。',
+    scenes: 'ナイトバー / タワマン夜景 / オフィス / 港区メイク / スモーキー',
+    prompt: 'An alluring, sophisticated chin-to-shoulder-length one-length bob with NO short bangs—voluminous swept-back parted front hair lifted gently at the roots and draped smoothly to one side.'
+  },
+
+  // 🌸 ミディアム系
+  {
+    val: 'layer_medium', cat: 'medium',
+    label: 'レイヤーミディアム（軽やか・自然体）', short: 'レイヤーミディ',
+    desc: '鎖骨〜胸上の長さに顔周り中心の軽やかな段を入れた自然体ミディアム。動きが出てどんな服にも馴染む。',
+    scenes: 'オフィス / カフェ / ローカル線 / 夕焼け河川敷 / 万能',
+    prompt: 'A natural, airy layered medium-length hairstyle falling just past the shoulders with light face-framing layers and wispy bangs.'
+  },
+  {
+    val: 'kubire_medium', cat: 'medium',
+    label: 'くびれミディアム（韓国風・小顔シルエット）', short: 'くびれミディ',
+    desc: '顔周りにふんわりボリューム、首元でキュッとくびれて毛先が外ハネするひし形美シルエット。',
+    scenes: '秋丸の内 / カフェ / 港区メイク / ワンホンメイク',
+    prompt: 'A flattering Japanese "kubire" hourglass-silhouette medium hairstyle with soft face-framing volume, tucked-in neck curve, and lightly flipped-out ends.'
+  },
+  {
+    val: 'nuance_medium', cat: 'medium',
+    label: 'ニュアンスウェーブ（ゆるめ自然波）', short: 'ニュアンスミディ',
+    desc: '作り込みすぎない柔らかな揺れ感ウェーブのミディアム。彼女感・リラックス感のあるデートに最適。',
+    scenes: '自室 / 朝ホテル / 公園ボート / グランピング / おフェロメイク',
+    prompt: 'A soft, effortless shoulder-to-chest-length medium hairstyle with gentle natural nuance waves and airy bangs.'
+  },
+  {
+    val: 'neo_wolf', cat: 'medium',
+    label: 'ネオウルフ / ハッシュカット（顔周りレイヤー強め）', short: 'ネオウルフ',
+    desc: '顔周りにしっかり段差をつけた今どきミディアムウルフ。インナーカラーとの相性が全髪型の中でもトップクラス。',
+    scenes: '渋谷ギャル / ネオンアミューズ / 夜コインランドリー / インナーカラー◎',
+    prompt: 'A fashionable modern Japanese neo-wolf / Korean hush-cut medium hairstyle with distinct airy feathered layers framing her cheeks and jawline and light tapered wispy ends.'
+  },
+
+  // 💫 ロング系
+  {
+    val: 'straight_sleek', cat: 'long',
+    label: 'さらさらストレート（ツヤ黒髪・王道美髪）', short: 'ストレート',
+    desc: '光を反射するさらさらロングストレート。清楚さと王道ヒロイン感が真っ直ぐ伝わる鉄板ヘア。',
+    scenes: '春桜 / 夕焼け河川敷 / 図書館・美術館 / 夏ひまわり畑',
+    prompt: 'Sleek, glossy natural straight long hair with airy wispy see-through bangs and delicate face-framing side strands.'
+  },
+  {
+    val: 'loose_waves', cat: 'long',
+    label: 'ゆるふわ巻き髪（ソフトウェーブ）', short: 'ゆる巻き',
+    desc: '空気を含んだような柔らかい大きめゆる巻きロング。フェミニンで華やかな王道モテヘア。',
+    scenes: 'カフェ / 冬イルミ / プラネタリウム / ビーチリゾート',
+    prompt: 'Soft, airy, romantic loose long waves with gentle movement and delicate face-framing tendrils.'
+  },
+  {
+    val: 'yoshinmori', cat: 'long',
+    label: '韓国風ヨシンモリ（大きめくびれ巻き・女神ヘア）', short: 'ヨシンモリ',
+    desc: '顔周りから外巻きに大きくうねるゴージャスな韓国女神巻き。華やかさと大人っぽさが段違い。',
+    scenes: 'タワマン夜景 / ルーフトップバー / 港区メイク / ワンホンメイク',
+    prompt: 'Glamorous, voluminous Korean-style loose long waves (yoshinmori / big S-curls) with elegant swept side-bangs.'
+  },
+  {
+    val: 'hime_straight', cat: 'long',
+    label: '姫カット風・顔周りレイヤー', short: '姫カット',
+    desc: '頬〜あごラインで切り揃えた顔周りサイドバングが特徴の艶ロング。ドーリーさやモード感、中華・和装にも抜群。',
+    scenes: '洋館メイド / ネオン中華街 / 地雷系メイク / 京都着物',
+    prompt: 'Sleek glossy straight long hair featuring delicate Japanese face-framing hime-cut cheek-length side strands and airy bangs.'
+  },
+  {
+    val: 'kakiage_long', cat: 'long',
+    label: 'かきあげワンレン・ロング（前髪なし・色気最強）', short: 'かきあげロング',
+    desc: '根元を立ち上げて片側へ大胆に流した前髪なしロング。大人の色気とゴージャス感が一気に引き立つ。',
+    scenes: 'ナイトバー / タワマン夜景 / クルーズ船 / 平成お姉ギャル / 港区',
+    prompt: 'Glamorous, alluring long glossy waves with NO short bangs—voluminous deep side-parted swept-back front hair lifted naturally at the roots and cascading softly over one shoulder.'
+  },
+  {
+    val: 'heisei_tatemaki', cat: 'long',
+    label: '平成ギャル・盛り縦巻き（2000年代・華やかカール）', short: '平成縦巻き',
+    desc: 'トップに程よいボリューム＋くっきり縦ロールカールの2000年代後半ギャル巻き。平成白ギャル・お姉ギャルメイクと完璧に噛み合う。',
+    scenes: '渋谷ギャル / ネオンアミューズ / ナイトバー / 平成ギャルメイク◎',
+    prompt: 'Glamorous late-2000s Japanese Heisei-gal long curly hairstyle with subtle lifted crown volume and defined bouncy vertical spiral curls cascading past her shoulders with soft face-framing strands.'
+  },
+  {
+    val: 'mermaid_wave', cat: 'long',
+    label: 'マーメイドウェーブ / ふわふわ波巻き（夏・リゾート）', short: '波巻きロング',
+    desc: 'ゆる巻きより細かめで均一な波状ウェーブが揺れる華やかロング。海風やひまわり畑、夏リゾートで最高に映える。',
+    scenes: '夏ひまわり畑 / ビーチリゾート / 西海岸ギャル / グランピング',
+    prompt: 'Dreamy, breezy long mermaid-wave hair styled in soft continuous S-shaped crimp-like beachy ripple waves full of airy volume and sunlit movement.'
+  },
+
+  // 🎀 アレンジ・まとめ髪系
+  {
+    val: 'half_up', cat: 'arrange',
+    label: 'ハーフアップ（上品・お嬢様フェミニン）', short: 'ハーフアップ',
+    desc: 'トップ〜サイドを後ろで上品にまとめ、下の髪をゆるく流した好感度抜群のフェミニンアレンジ。',
+    scenes: 'カフェ / 春桜 / 図書館・美術館 / 洋館メイド / オフィス',
+    prompt: 'A chic, feminine half-up half-down hairstyle with soft loose waves flowing below and wispy face-framing strands.'
+  },
+  {
+    val: 'half_bun', cat: 'arrange',
+    label: 'ハーフアップお団子 / ハーフバン（こなれ抜け感）', short: 'ハーフお団子',
+    desc: '頭の上だけ小さめのお団子にして残りをゆるく下ろした可愛めリラックスヘア。休日デートやおうち時間に絶妙。',
+    scenes: '自室 / カフェ / インテリア巡り / グランピング / 朝ホテル',
+    prompt: 'A cute, effortless half-up topknot bun (half-bun) with a relaxed small bun gathered at the crown while the lower half flows down in soft loose waves with wispy face-framing strands.'
+  },
+  {
+    val: 'low_ponytail', cat: 'arrange',
+    label: '低めポニーテール（大人・知的）', short: '低ポニテ',
+    desc: 'うなじ付近で低くまとめた落ち着いたポニーテール。知的でしなやかな大人デート・オフィスに最適。',
+    scenes: 'オフィス / 秋丸の内 / 図書館・美術館 / 映画館',
+    prompt: 'A neat, effortlessly chic low ponytail tied softly at the nape with loose wispy face-framing tendrils.'
+  },
+  {
+    val: 'high_ponytail', cat: 'arrange',
+    label: '高めポニーテール（元気・スポーツ王道）', short: '高ポニテ',
+    desc: '高めの位置で軽やかに揺れる爽やかポニーテール。スポーツ系や夏デート、チアとの相性は文句なしの最強。',
+    scenes: 'テニスコート / ジム・ピラティス / 朝ラン / スタジアム観戦 / チア',
+    prompt: 'A lively, cute high ponytail with soft bounce, airy bangs, and delicate face-framing strands.'
+  },
+  {
+    val: 'side_pony', cat: 'arrange',
+    label: 'サイドポニー（片側寄せポニテ・華やか）', short: 'サイドポニテ',
+    desc: 'やや高めのサイドで結んで片肩の前へふんわり流した華やかアレンジ。平成ギャルや夏祭り・観戦デートに抜群。',
+    scenes: 'スタジアム観戦 / 浴衣夏祭り / 渋谷ギャル / 平成白ギャルメイク',
+    prompt: 'A lively, glamorous high side ponytail gathered slightly off-center and cascading playfully in soft curls over one shoulder with delicate wispy face-framing strands.'
+  },
+  {
+    val: 'low_bun', cat: 'arrange',
+    label: 'ゆるお団子 / 低めシニヨン（リラックス・色気）', short: '低お団子',
+    desc: '後れ毛を少し残して低い位置でゆるくまとめた大人可愛いシニヨン。温泉や自室、浴衣のうなじ見せに最高。',
+    scenes: '温泉旅館 / 浴衣夏祭り / 自室 / 朝ホテル / 昭和レトロ横丁',
+    prompt: 'An effortlessly neat, relaxed low chignon/bun tied softly at the back with delicate loose face-framing tendrils.'
+  },
+  {
+    val: 'high_messy_bun', cat: 'arrange',
+    label: '高めざっくりお団子 / メッシーバン（ヘルシー・おうち）', short: '高お団子',
+    desc: 'てっぺん寄りでざっくりまとめたラフなお団子ヘア。フィットネスや朝ラン、おうちリラックス感と首元の抜け感が最強。',
+    scenes: 'フィットネスジム / 朝ラン / 自室 / 朝ホテル / 浴衣夏祭り',
+    prompt: 'A cute, airy high messy bun gathered loosely near the top of her head with soft wispy stray strands framing her temples and neckline.'
+  },
+  {
+    val: 'claw_clip', cat: 'arrange',
+    label: 'ヘアクリップまとめ髪（フレンチツイスト）', short: 'クリップまとめ',
+    desc: 'バンスクリップでサッとねじり上げた今どき韓国・お姉さんまとめ髪。力の抜けた色気が出る。',
+    scenes: 'カフェ / オフィス / 自室 / インテリア巡り / 白湯メイク',
+    prompt: 'A chic, relaxed French-twist updo gathered casually with a stylish minimalist claw clip and soft wispy strands framing her face.'
+  },
+  {
+    val: 'kachimori', cat: 'arrange',
+    label: 'カチモリヘア（韓国風・毛先ツン出しお団子）', short: 'カチモリ',
+    desc: 'あえて毛先をピンと外に出して留めた最新韓国トレンドのお団子ヘア。モード感もあざとさも一気に出せる。',
+    scenes: '都会クール / カフェ / ワンホンメイク / 純欲メイク / 渋谷ギャル',
+    prompt: 'A trendy modern Korean "Kachimori" spiky sleek bun updo with deliberately fanned-out crisp hair ends peeking stylishly from the bun and delicate wispy face-framing strands.'
+  },
+  {
+    val: 'low_twintails', cat: 'arrange',
+    label: '低めツインテール / ハーフツイン（あざと可愛め）', short: '低ツイン',
+    desc: '耳下〜低めの位置でゆるく巻いた大人でも違和感のないツインアレンジ。地雷系・メイド・遊園地に鉄板。',
+    scenes: '洋館メイド / 遊園地 / 地雷系メイク / いちご狩り',
+    prompt: 'Playful, tasteful low twin-tails (or cute half twin-tails) with soft waves and wispy bangs.'
+  },
+  {
+    val: 'twin_buns', cat: 'arrange',
+    label: 'ツインお団子（チャイナ＆ポップ系）', short: 'ツインお団子',
+    desc: '高めの左右に2つまとめたキュートなお団子ヘア。ネオン中華街のチャイナドレスや遊園地・渋谷ギャルで最高に映える。',
+    scenes: 'ネオン中華街 / 遊園地 / 渋谷ギャル / チア / スタジアム観戦',
+    prompt: 'Playful, adorable double high twin-buns (space buns) styled neatly on both sides of her head with airy bangs and delicate wispy face-framing strands.'
+  },
+  {
+    val: 'side_braid', cat: 'arrange',
+    label: 'ゆる三つ編み / サイド編み下ろし（ナチュラル）', short: '三つ編み',
+    desc: '片肩へふんわり垂らした柔らかなサイド三つ編み。公園やローカル線、ひまわり畑の可憐な雰囲気にぴったり。',
+    scenes: '夏ひまわり畑 / 公園ボート / ローカル線 / いちご狩り',
+    prompt: 'A gentle, romantic loose side braid draped softly over one shoulder with wispy face-framing strands.'
+  },
+  {
+    val: 'amioroshi', cat: 'arrange',
+    label: '編みおろし / ふわふわ引き抜き編み（華やかロマン）', short: '編みおろし',
+    desc: '三つ編みや玉ねぎ風のふくらみを優しく引き出した立体感ある華やか編みおろし。京都着物や春桜で後ろ姿まで映える。',
+    scenes: '京都アンティーク着物 / 春桜 / 洋館メイド / グランピング',
+    prompt: 'An intricately textured, romantic fluffy pulled-apart braided down-do (Japanese "amioroshi" / soft bubble-braid hybrid) cascading gently down her back or shoulder with delicate wispy face-framing strands.'
+  },
+  {
+    val: 'wa_chignon', cat: 'arrange',
+    label: '上品うなじ・和装シニヨン / 夜会巻き（フォーマル）', short: '和装シニヨン',
+    desc: '毛流れを艶やかに整えて低く気品たっぷりにまとめたフォーマルアップ。着物やドレスの格を一段引き上げる。',
+    scenes: '京都アンティーク着物 / 温泉旅館 / ルーフトップバー / クルーズ船',
+    prompt: 'An impeccably polished, graceful Japanese formal low chignon / sleek French-twist updo showcasing her clean neckline with glossy smooth contour and refined minimal wisps—ideal for kimono or evening attire.'
+  },
+
+  // 🎲 ランダム系
+  {
+    val: 'random_all', cat: 'random',
+    label: '🎲 ランダム（定番スタイルから自動）', short: '髪ランダム',
+    desc: '定番のストレート・巻き髪・ハーフアップ・ポニテ・お団子などからGemini側で毎回ランダムに選びます。',
+    scenes: 'おまかせで髪型を変えたいとき',
+    prompt: 'Randomly choose ONE flattering hairstyle arrangement (soft natural straight, gentle loose waves, chic half-up twist, tidy low ponytail, cute high ponytail, relaxed low bun/chignon with wispy strands, claw-clip updo, or sleek hair tucked behind one ear).'
+  }
+];
+
+const BANGS_STYLES = [
+  {
+    val: '', label: 'なし（髪型・ベース任せ）', short: '',
+    desc: '前髪を単独で上書きせず、選んだ髪型や元写真の自然な前髪バランスに任せます。',
+    scenes: '標準・迷ったらこれ',
+    prompt: ''
+  },
+  {
+    val: 'see_through', label: 'シースルーバング（軽め透け前髪）', short: 'シースルー前髪',
+    desc: 'おでこがうっすら透ける繊細で軽やかな束感前髪。今っぽさと透明感が出る万能スタイル。',
+    scenes: 'カフェ / 春桜 / ワンホン / 純欲 / 万能',
+    prompt: 'Airy, delicate Korean-style wispy see-through bangs lightly skimming above her eyebrows so a hint of her forehead shows softly through thin separated strands.'
+  },
+  {
+    val: 'full_blunt', label: 'ぱっつん / 重めフルバング（ドーリー・若見え）', short: 'ぱっつん前髪',
+    desc: '目の上ラインで綺麗に揃えた厚めのフルバング。目力が強調され、ドーリー感や若々しさがグッと上がる。',
+    scenes: '洋館メイド / 地雷系 / 姫カット / 遊園地 / 若見え寄せ',
+    prompt: 'Neat, fuller straight-across blunt full bangs grazing just above her eyelashes for a distinct doll-like, youthful eye-emphasizing frame.'
+  },
+  {
+    val: 'side_swept', label: '流し前髪（斜め分け・上品フェミニン）', short: '流し前髪',
+    desc: '7:3〜8:2で斜めに優しく流した王道フェミニン前髪。清楚さと知的さがあり、オフィスや着物にも抜群。',
+    scenes: 'オフィス / 秋丸の内 / 京都着物 / ナース / ナチュラル',
+    prompt: 'Soft, graceful side-swept bangs parted off-center and brushed smoothly across her forehead to blend seamlessly into her side layers.'
+  },
+  {
+    val: 'center_part', label: 'センター分け / 前髪なし（大人・韓国風）', short: 'センター分け',
+    desc: '真ん中で分けて頬横へふんわり流す前髪なしスタイル。小顔効果と垢抜けた大人っぽさが一気に増す。',
+    scenes: '都会クール / ナイトバー / タワマン夜景 / 白湯メイク / 港区',
+    prompt: 'Chic center-parted curtain-free / long no-bangs front hair parted cleanly down the middle and sweeping gently outward along her cheekbones for a refined adult look.'
+  },
+  {
+    val: 'kakiage', label: 'かきあげ前髪（根元立ち上げ・大人色気）', short: 'かきあげ前髪',
+    desc: '前髪の根元をふわっと立ち上げて片側へ大胆に流すセクシー前髪。ボブでもロングでも一気に色気路線へ変化。',
+    scenes: 'ナイトバー / ルーフトップバー / クルーズ船 / 平成お姉ギャル / スモーキー',
+    prompt: 'Voluminous, alluring deep side-parted swept-back ("kakiage") front hair lifted airily at the roots and cascading softly to one side with NO short forehead fringe.'
+  },
+  {
+    val: 'curtain_2way', label: 'カーテンバング / うざバング（長めこなれ感）', short: 'カーテン前髪',
+    desc: '目の下〜頬骨にかかる長めの前髪を左右にふわっと開いたアンニュイ前髪。色気と今っぽさの絶妙バランス。',
+    scenes: '夜コインランドリー / レイニー都会 / カフェ / おフェロメイク',
+    prompt: 'Effortless, wispy eye-grazing curtain bangs parted lightly in the middle and framing her temples and cheekbones with a soft, slightly sultry airy drape.'
+  },
+  {
+    val: 'choppy_onmayu', label: 'オン眉 / 軽めショートバング（ポップ・おしゃれ）', short: 'オン眉前髪',
+    desc: '眉より少し上で軽く隙間を作った個性派ショートバング。一気にオシャレ上級者・フレッシュな印象になる。',
+    scenes: '渋谷ギャル / 朝ラン / テニス / インテリア巡り / モード',
+    prompt: 'Playful, stylish light choppy micro-bangs trimmed cleanly just above her eyebrows with airy texture for a fresh, fashion-forward look.'
+  },
+  {
+    val: 'slick_back', label: 'オールバック / おでこ全開（クール・スポーティ）', short: 'おでこ全開',
+    desc: '前髪をすべて後ろへまとめた潔いおでこ出しスタイル。スポーツの爽快感やモード系のカッコよさが際立つ。',
+    scenes: 'フィットネスジム / テニスコート / 朝ラン / 都会クール / 和装シニヨン',
+    prompt: 'Cleanly brushed-back hair with NO bangs at all, revealing her entire forehead neatly and smoothly for a sharp, confident, or fresh sporty look.'
+  }
 ];
 
 const HAIR_COLORS = [
@@ -1323,18 +1904,167 @@ const INNER_COLORS = [
   { val: 'mint', label: 'インナー：ミント / エメラルド', short: 'インナ緑', prompt: 'with fresh peek-a-boo mint-green inner-layer highlights subtly visible near her ears and lower under-layers' }
 ];
 
-const MAKEUPS = [
-  { val: '', label: 'なし（ベース任せ）', short: '', prompt: '' },
-  { val: 'bare_skincare', label: 'すっぴん風・スキンケア直後', short: 'すっぴん風', prompt: 'Ultra-fresh, minimal near-bare skincare beauty look: clean natural lashes, soft natural eyebrows, no heavy eyeliner or eyeshadow, gentle natural rosy cheek flush, and softly moisturized sheer-pink lip balm sheen.' },
-  { val: 'natural', label: 'ナチュラルメイク（上品・王道）', short: 'ナチュラル', prompt: 'Clean, understated, polished natural makeup: semi-matte luminous skin, neatly groomed natural brows, delicate soft brown eye definition, subtle peach-rose blush, and fresh sheer rose-pink or coral lips.' },
-  { val: 'minatoku', label: '港区女子メイク（華やか・ツヤ感）', short: '港区', prompt: 'Polished, luxurious Tokyo "Minato-ku Joshi" glam makeup: radiant semi-dewy skin with refined cheekbone highlighter, sculpted natural-arch brows, warm champagne-beige and soft brown-rose eyeshadow with clean subtle winged eyeliner, refined wispy curled lashes, rose-beige blush, and plump glossy coral-rose or berry-beige lips.' },
-  { val: 'jiraikei', label: '地雷系メイク（ドーリー・涙袋）', short: '地雷系', prompt: 'Distinct, doll-like Japanese "Jirai-kei" inspired makeup: luminous fair porcelain complexion, subtly emphasized puffy shimmering aegyo-sal (tear bags), soft burgundy and rose-pink eyeshadow blended along the lower lash line for a dreamy puppy-eyed look, thin downward-angled eyeliner, delicate doll-like lashes, high soft pink blush, and glossy sheer berry-red gradient lips.' },
-  { val: 'reiwagal', label: '令和ギャルメイク（盛れ・立体感）', short: '令和ギャル', prompt: 'Trendy modern Japanese Reiwa-Gal makeup: glowing sculpted complexion with crisp highlighter, sharp winged cat-eye liner, distinct clustered lashes, champagne-bronze shimmer eyeshadow, coral-peach blush, and plump glossy nude-coral or juicy pink lips.' },
-  { val: 'wonhong', label: '韓国 / ワンホンメイク（透明感＆束感まつげ）', short: 'ワンホン', prompt: 'Refined Korean / Wonhong-style idol beauty makeup: luminous porcelain-dewy skin, crisp delicate individual clustered manga-style lashes, subtle pearl glitter on the lower eyelids, soft blurred rose-peach blush, and glossy velvet-tint blurred gradient lips.' },
-  { val: 'cool_mode', label: 'クール・モードメイク（都会的・シャープ）', short: 'モード', prompt: 'Editorial cool-chic Tokyo mode makeup: refined velvety matte skin, clean sculpted brows, sleek sharp minimalist eyeliner with cool taupe-gray eyeshadow, understated contour, and chic muted terracotta, rose-brown, or deep plum-nude lips.' },
-  { val: 'classic_red', label: 'クラシカル赤リップ（フレンチ上品）', short: '赤リップ', prompt: 'Timeless, elegant Parisian-inspired classic makeup: flawless porcelain-satin skin, clean minimal brown eye definition with curled lashes, barely-there blush, and a refined satin crimson-red lip as the chic focal point.' },
-  { val: 'triple_random', label: '🎲 3択ランダム（地雷 / 港区 / 令和ギャル）', short: 'メイク3択', prompt: 'Randomly select ONE complete makeup style with equal probability: (A) Tasteful Jirai-kei with fair porcelain skin, shimmering aegyo-sal, soft rose-burgundy lower shadow, and berry gradient lips; (B) Polished Minato-ku Joshi glam with dewy highlight, champagne-brown eyes, subtle wing liner, and glossy rose-nude lips; or (C) Trendy modern Reiwa-Gal with crisp highlighter, sharp cat-eye liner, clustered lashes, and glossy juicy coral-pink lips.' }
+const MAKEUP_CATEGORIES = [
+  { key: 'natural', label: '✨ ナチュラル・透明感・あざと系' },
+  { key: 'gal_glam', label: '🎀 華やか・トレンド・平成／令和ギャル系' },
+  { key: 'mood_scene', label: '🌙 大人・クール・シーン特化系' },
+  { key: 'random', label: '🎲 ランダム系' }
 ];
+
+const MAKEUPS = [
+  { val: '', cat: '', label: 'なし（ベース任せ）', short: '', desc: '', scenes: '', prompt: '' },
+
+  // ✨ ナチュラル・透明感・あざと系
+  {
+    val: 'bare_skincare', cat: 'natural',
+    label: 'すっぴん風・スキンケア直後', short: 'すっぴん風',
+    desc: '化粧水・乳液直後のような素肌感と自然な血色チーク、クリアなリップバームの艶だけを残した最小限メイク。',
+    scenes: '自室 / 朝ホテル / 温泉旅館 / 朝ラン',
+    prompt: 'Ultra-fresh, minimal near-bare skincare beauty look: clean natural lashes, soft natural eyebrows, no heavy eyeliner or eyeshadow, gentle natural rosy cheek flush, and softly moisturized sheer-pink lip balm sheen.'
+  },
+  {
+    val: 'natural', cat: 'natural',
+    label: 'ナチュラルメイク（上品・王道）', short: 'ナチュラル',
+    desc: 'セミマットな透明肌、整えた自然眉、淡いブラウンの目元とコーラル〜ローズリップの清潔感ある王道メイク。',
+    scenes: 'オフィス / カフェ / 春桜 / 図書館・美術館 / 万能',
+    prompt: 'Clean, understated, polished natural makeup: semi-matte luminous skin, neatly groomed natural brows, delicate soft brown eye definition, subtle peach-rose blush, and fresh sheer rose-pink or coral lips.'
+  },
+  {
+    val: 'paitan', cat: 'natural',
+    label: '白湯（パイタン）メイク（引き算ベージュ）', short: '白湯メイク',
+    desc: 'すっぴん風より上品でナチュラルより垢抜けた低彩度メイク。目元・頬・唇をミルクティーベージュ系で統一し繊細な艶だけで仕上げる。',
+    scenes: 'オフィス / カフェ / 秋丸の内 / 図書館・美術館 / インテリア巡り',
+    prompt: 'Sophisticated minimalist "Paitan" (low-saturation milk-tea monochrome) beauty makeup: ultra-clean velvety luminous skin with subtle pearl highlight, soft feathery light-taupe brows, delicate matte-to-satin milk-tea beige eyeshadow with ultra-fine subtle brown tightlining, barely-there muted apricot-beige blush, and refined glossy sheer beige-rose lips.'
+  },
+  {
+    val: 'junyoku', cat: 'natural',
+    label: '純欲（じゅんよく）メイク（儚げ・透明感＆うるみ）', short: '純欲',
+    desc: '透ける白肌、目の下〜鼻先にふわっと入れたピンクチーク、まぶた中央の繊細な水光ラメ、ぷっくり粘膜ピンクの艶リップ。儚げな色気と可愛さの両立。',
+    scenes: '朝ホテル / 自室 / 春桜 / プラネタリウム / 冬イルミ',
+    prompt: 'Trendy East-Asian "Junyoku" (pure-yet-alluring) beauty makeup: translucent luminous porcelain complexion, soft airy baby-pink blush swept gently beneath the eyes and lightly across the tip of the nose, delicate watery diamond-shimmer glitter tapped onto the center of the eyelids and subtle aegyo-sal, wispy delicate lashes, and plump glossy watery rose-pink ("nenmaku") lips.'
+  },
+  {
+    val: 'ofero', cat: 'natural',
+    label: 'おフェロ・血色うるうるメイク（あざと・距離近め）', short: 'おフェロ',
+    desc: '濡れたような艶まぶた、目の下高めのぽわっと上気した血色チーク、じゅわっと滲むような艶リップ。親密で隙のある雰囲気に特化。',
+    scenes: '昭和レトロ横丁・居酒屋 / 夜コインランドリー / 自室 / 映画館',
+    prompt: 'Intimate Japanese "O-fero" (flushed dewy sensual-cute) beauty makeup: hydrated glossy skin with wet-look sheer shimmer across the eyelids, soft warm rosy-red flushed blush concentrated high right beneath the eyes as if warmly blushing, soft natural brows and airy lashes, and juicy blurred glossy cherry-pink stained lips.'
+  },
+
+  // 🎀 華やか・トレンド・平成／令和ギャル系
+  {
+    val: 'minatoku', cat: 'gal_glam',
+    label: '港区女子メイク（華やか・ツヤ感）', short: '港区',
+    desc: '頬骨の洗練ハイライト、シャンパンブラウン×ローズ系の目元、繊細な跳ね上げラインとふっくら艶リップの華やか都会系。',
+    scenes: 'ナイトバー / タワマン夜景 / ルーフトップバー / クルーズ船',
+    prompt: 'Polished, luxurious Tokyo "Minato-ku Joshi" glam makeup: radiant semi-dewy skin with refined cheekbone highlighter, sculpted natural-arch brows, warm champagne-beige and soft brown-rose eyeshadow with clean subtle winged eyeliner, refined wispy curled lashes, rose-beige blush, and plump glossy coral-rose or berry-beige lips.'
+  },
+  {
+    val: 'wonhong', cat: 'gal_glam',
+    label: '韓国 / ワンホンメイク（透明感＆束感まつげ）', short: 'ワンホン',
+    desc: '発光するような白玉ツヤ肌、繊細な束感まつげと下まぶたの細かいパールラメ、グラデ仕上げの艶ティントリップ。',
+    scenes: 'カフェ / プラネタリウム / 冬イルミ / インテリア巡り',
+    prompt: 'Refined Korean / Wonhong-style idol beauty makeup: luminous porcelain-dewy skin, crisp delicate individual clustered manga-style lashes, subtle pearl glitter on the lower eyelids, soft blurred rose-peach blush, and glossy velvet-tint blurred gradient lips.'
+  },
+  {
+    val: 'jiraikei', cat: 'gal_glam',
+    label: '地雷系メイク（ドーリー・涙袋）', short: '地雷系',
+    desc: '白磁のような美肌、ぷっくり涙袋と下まぶたのボルドー＆ローズ陰影、タレ目ラインと赤みグラデリップのドーリー系。',
+    scenes: '洋館メイド / ネオンアミューズ / 渋谷ギャル / ナイトバー',
+    prompt: 'Distinct, doll-like Japanese "Jirai-kei" inspired makeup: luminous fair porcelain complexion, subtly emphasized puffy shimmering aegyo-sal (tear bags), soft burgundy and rose-pink eyeshadow blended along the lower lash line for a dreamy puppy-eyed look, thin downward-angled eyeliner, delicate doll-like lashes, high soft pink blush, and glossy sheer berry-red gradient lips.'
+  },
+  {
+    val: 'reiwagal', cat: 'gal_glam',
+    label: '令和ギャルメイク（盛れ・立体感）', short: '令和ギャル',
+    desc: '立体感ハイライト、くっきり跳ね上げキャットラインと束感まつげ、ブロンズ系ラメシャドウ、血色あるジューシーな艶リップの現代ギャル。',
+    scenes: '渋谷ギャル / 西海岸ギャル / ネオンアミューズ / ビーチリゾート',
+    prompt: 'Trendy modern Japanese Reiwa-Gal makeup: glowing sculpted complexion with crisp highlighter, sharp winged cat-eye liner, distinct clustered lashes, champagne-bronze shimmer eyeshadow, coral-peach blush, and plump glossy nude-coral or juicy pink lips.'
+  },
+  {
+    val: 'heisei_shirogal', cat: 'gal_glam',
+    label: '平成・王道白ギャル（2000年代後半・囲み目＆白ピンク）', short: '平成白ギャル',
+    desc: '2000年代後半（あゆ・益若つばさ系）の王道平成白ギャル。やや細めの明るめ茶眉、黒の囲みライン＆垂れ目バサバサ上下まつげ、目頭白パール、白ピンク〜ベージュのぷるぷるグロス。',
+    scenes: '渋谷ギャル / ネオンアミューズ / 写ルンです風 / チェキ風',
+    prompt: 'Authentic late-2000s Japanese Heisei "Shiro-Gyaru" makeup (fair-skinned glamorous gal style, strictly NOT dark-tanned Yamanba): slightly slim light-brown groomed eyebrows, bold black upper-and-lower eyeliner softly framing the eyes into a slightly droopy doe-eyed shape, full voluminous doll-like upper and lower lashes, luminous white-pearl shimmer at the inner eye corners and lower tear-bags, rosy pink cheek blush, and glossy milky pale-pink or nude-beige high-shine lip gloss—all styled tastefully while preserving her exact underlying facial structure.'
+  },
+  {
+    val: 'heisei_oneegal', cat: 'gal_glam',
+    label: '平成・お姉ギャル（ageha・大人セクシー＆艶ベージュ）', short: '平成お姉ギャル',
+    desc: '白ギャルより大人っぽく色気寄り（ageha系）。濃いブラウン×ゴールドのグラデ目元、長め流し目まつげ、スッと通ったノーズシャドウ、艶ベージュ〜ローズベージュリップ。',
+    scenes: 'ナイトバー / タワマン夜景 / ルーフトップバー / クルーズ船',
+    prompt: 'Glamorous late-2000s Japanese Heisei "Onee-Gyaru" (adult sexy gal) makeup: sleek slightly slim arched brown eyebrows, rich smoky bronze-brown and shimmering gold gradient eyeshadow, elongated wispy cat-eye lashes, clean sculpted nose-bridge highlight and subtle contour, warm rose-bronze cheek shading, and plush glossy warm beige-rose or nude-caramel lips.'
+  },
+  {
+    val: 'heisei_90s', cat: 'gal_glam',
+    label: '90年代後半・アムラー／コギャル風（細アーチ眉＆パール）', short: '90sアムラー',
+    desc: '平成前期〜中期の象徴。くっきり細めのアーチ眉、パールの効いたシャンパン＆ブラウン系アイ、自然なヘルシー肌（ガングロなし）、艶ベージュブラウン〜くすみローズリップ。',
+    scenes: 'レトロフィルム / 写ルンです風 / ローカル線 / 夕焼け河川敷',
+    prompt: 'Nostalgic late-1990s Japanese Heisei "Amuraa / 90s retro" beauty makeup (natural healthy skin tone, strictly NOT heavy ganguro tan): distinctly neat slim high-arched eyebrows, luminous frosty champagne-pearl and muted taupe-brown eyeshadow, crisp black mascara, understated natural cheek warmth, and glossy muted rose-brown or sheer beige-mauve 90s lips.'
+  },
+
+  // 🌙 大人・クール・シーン特化系
+  {
+    val: 'cool_mode', cat: 'mood_scene',
+    label: 'クール・モードメイク（都会的・シャープ）', short: 'モード',
+    desc: 'ベルベット調のセミマット肌、シャープな眉とミニマルなアイライン、くすみトープの目元とテラコッタ〜プラム系リップの都会派。',
+    scenes: '都会クール / 秋丸の内 / レイニー都会 / 夜コインランドリー',
+    prompt: 'Editorial cool-chic Tokyo mode makeup: refined velvety matte skin, clean sculpted brows, sleek sharp minimalist eyeliner with cool taupe-gray eyeshadow, understated contour, and chic muted terracotta, rose-brown, or deep plum-nude lips.'
+  },
+  {
+    val: 'classic_red', cat: 'mood_scene',
+    label: 'クラシカル赤リップ（フレンチ上品）', short: '赤リップ',
+    desc: '陶器のようなサテン肌と引き算したミニマルな目元に、深みある上品な赤リップだけを主役に据えたフレンチクラシカル仕上げ。',
+    scenes: 'ネオン中華街 / ルーフトップバー / 洋館メイド / 秋丸の内',
+    prompt: 'Timeless, elegant Parisian-inspired classic makeup: flawless porcelain-satin skin, clean minimal brown eye definition with curled lashes, barely-there blush, and a refined satin crimson-red lip as the chic focal point.'
+  },
+  {
+    val: 'smoky_sexy', cat: 'mood_scene',
+    label: 'スモーキー・大人セクシー（夜映え・深い陰影アイ）', short: 'スモーキー',
+    desc: 'ダークブラウン〜チャコールの深い陰影グラデとぼかしラインで目力を強めたグラマラス路線。リップは抑えめのローズブラウンで引き算。',
+    scenes: 'ナイトバー / タワマン夜景 / ネオン中華街 / 洋館メイド',
+    prompt: 'Glamorous adult evening smoky-eye beauty makeup: smooth satin sculpted complexion with refined cheekbone glow, deeply blended espresso-brown and charcoal-taupe smoky eyeshadow intensifying her gaze with sultry smudged liner and lush curled lashes, understated sculpted blush, and chic satin muted rose-brown or mauve-nude lips.'
+  },
+  {
+    val: 'wa_modern', cat: 'mood_scene',
+    label: '和モダン・はんなりメイク（着物・浴衣・目尻に紅）', short: '和モダン',
+    desc: 'きめ細かいセミマット白肌、やわらかな眉、目尻にだけさりげなく差した紅（ボルドー／朱色）のライン、上品な椿赤〜くすみローズリップ。',
+    scenes: '京都アンティーク着物 / 浴衣夏祭り / 温泉旅館',
+    prompt: 'Refined Japanese "Wa-Modern" traditional-chic beauty makeup suited for kimono and yukata: silky fine semi-matte porcelain skin, soft gently tapered natural eyebrows, understated warm taupe-brown eye shading accented delicately with a subtle whisper of crimson-vermilion / deep-burgundy liner flick at the outer corners of the eyes, whisper-soft rosy blush, and elegant satin vermilion-rose or muted camellia-red lips.'
+  },
+  {
+    val: 'healthy_sun', cat: 'mood_scene',
+    label: 'ヘルシー・日焼け風チーク（夏・スポーツ特化）', short: '日焼けチーク',
+    desc: '頬の高い位置から鼻筋へふわっと入れたアプリコット／テラコッタの日焼け風チーク、軽やかなゴールドラメと艶コーラルリップ。',
+    scenes: 'テニスコート / 朝ラン / 夏ひまわり畑 / ビーチリゾート / 西海岸ギャル',
+    prompt: 'Fresh, sun-kissed healthy summer beauty makeup: radiant natural skin with warm apricot-terracotta "sun-kissed blush" swept softly across the high cheekbones and lightly over the bridge of the nose, airy sunlit golden-champagne shimmer on the eyelids, clean fluttering natural lashes, and juicy sheer glossy coral-peach lips.'
+  },
+
+  // 🎲 ランダム系
+  {
+    val: 'triple_random', cat: 'random',
+    label: '🎲 3択ランダム（地雷 / 港区 / 令和ギャル）', short: 'メイク3択',
+    desc: '地雷系・港区女子・令和ギャルの人気3系統からGemini側で毎回ランダムに1つ自動選択します。',
+    scenes: 'おまかせで雰囲気を変えたいとき',
+    prompt: 'Randomly select ONE complete makeup style with equal probability: (A) Tasteful Jirai-kei with fair porcelain skin, shimmering aegyo-sal, soft rose-burgundy lower shadow, and berry gradient lips; (B) Polished Minato-ku Joshi glam with dewy highlight, champagne-brown eyes, subtle wing liner, and glossy rose-nude lips; or (C) Trendy modern Reiwa-Gal with crisp highlighter, sharp cat-eye liner, clustered lashes, and glossy juicy coral-pink lips.'
+  }
+];
+
+function buildMakeupIntensityNote(intensity, mkVal) {
+  if (!mkVal || intensity === 'standard') return '';
+  if (intensity === 'light') {
+    if (mkVal === 'bare_skincare') {
+      return ' [INTENSITY — ULTRA-LIGHT: Keep it virtually bare-faced with only a whisper of natural skin hydration and bare natural lips.]';
+    }
+    return ' [INTENSITY — LIGHT / SHEER (~45% strength): Apply this makeup style noticeably softly and sheerly—delicate translucent pigment, thinner softer eyeliner, lighter blush, and natural skin texture clearly visible so it stays subtly understated and closely faithful to her natural face.]';
+  }
+  if (intensity === 'strong') {
+    if (mkVal === 'bare_skincare') {
+      return ' [INTENSITY — RICH GLOW: Emphasize a distinctly lush, radiant glass-skin hydration sheen, clearer natural rosy flush, and fuller glossy lip-balm shine while strictly remaining bare-faced with no heavy eye makeup.]';
+    }
+    return ' [INTENSITY — BOLD / DEFINED (~135% strength): Apply this makeup style distinctly richer, bolder, and more photogenically defined—clearer eye definition, fuller lash presence, richer color payoff on eyeshadow, blush, and lips, and crisp editorial highlight/contour depth, while STILL strictly preserving her exact facial bone structure and unmistakable likeness with zero caricature.]';
+  }
+  return '';
+}
 
 const AGE_SHIFTS = [
   { val: '', label: 'そのまま（元写真の年齢感キープ）', short: '' },
@@ -2224,6 +2954,8 @@ let editingId = null;
 let presetNameManual = false;
 let uiStateReady = false;
 let bodyType = 'keep';
+let makeupIntensity = 'standard';
+let hairGuideTab = 'style';
 let spotMode = 'gemini';
 let currentSpots = [];
 let rolledSpot = null;
@@ -2350,6 +3082,216 @@ function switchTab(name, btnEl) {
   if (name === 'backup') updateStats();
 }
 
+function fillHairStyleSelect() {
+  const sel = document.getElementById('optHairStyle');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const noneItem = HAIR_STYLES.find(x => x.val === '');
+  if (noneItem) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = noneItem.label;
+    sel.appendChild(opt);
+  }
+  HAIR_CATEGORIES.forEach(cat => {
+    const items = HAIR_STYLES.filter(x => x.cat === cat.key);
+    if (items.length === 0) return;
+    const grp = document.createElement('optgroup');
+    grp.label = cat.label;
+    items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.val;
+      opt.textContent = item.label;
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  });
+}
+
+function renderHairGuideBody() {
+  const body = document.getElementById('hairGuideBody');
+  const subbar = document.getElementById('hairGuideSubbar');
+  const btnS = document.getElementById('hairTabBtnStyle');
+  const btnB = document.getElementById('hairTabBtnBangs');
+  if (!body) return;
+  if (btnS) btnS.classList.toggle('active', hairGuideTab === 'style');
+  if (btnB) btnB.classList.toggle('active', hairGuideTab === 'bangs');
+  body.innerHTML = '';
+
+  if (hairGuideTab === 'style') {
+    if (subbar) subbar.textContent = '全35種の髪型と相性の良いシーン一覧です。カードをタップすると即反映されます。';
+    const curVal = document.getElementById('optHairStyle').value;
+
+    const noneCard = document.createElement('div');
+    noneCard.className = 'mk-guide-card' + (curVal === '' ? ' selected-hair' : '');
+    noneCard.dataset.hgVal = '';
+    noneCard.onclick = () => selectHairFromGuide('style', '');
+    noneCard.innerHTML = `<div class="mk-card-top"><span class="mk-card-name">なし（元の髪 / ベース任せ）</span><span class="mk-pick-pill">${curVal === '' ? '✓ 選択中' : 'タップで選択'}</span></div><div class="mk-card-desc">髪型の上書きをせず、参照写真やベースの自然なスタイルに任せます。</div>`;
+    body.appendChild(noneCard);
+
+    HAIR_CATEGORIES.forEach(cat => {
+      const items = HAIR_STYLES.filter(x => x.cat === cat.key);
+      if (items.length === 0) return;
+      const h = document.createElement('div');
+      h.className = 'mk-cat-heading';
+      h.textContent = cat.label;
+      body.appendChild(h);
+
+      items.forEach(item => {
+        const isSel = item.val === curVal;
+        const card = document.createElement('div');
+        card.className = 'mk-guide-card' + (isSel ? ' selected-hair' : '');
+        card.dataset.hgVal = item.val;
+        card.onclick = () => selectHairFromGuide('style', item.val);
+        card.innerHTML = `<div class="mk-card-top"><span class="mk-card-name">${escapeHtml(item.label)}</span><span class="mk-pick-pill">${isSel ? '✓ 選択中' : 'タップで選択'}</span></div><div class="mk-card-desc">${escapeHtml(item.desc || '')}</div>${item.scenes ? `<div class="mk-card-scenes">📍 相性◎：${escapeHtml(item.scenes)}</div>` : ''}`;
+        body.appendChild(card);
+      });
+    });
+  } else {
+    if (subbar) subbar.textContent = 'どの髪型にも組み合わせられる前髪上書き（全8種）です。カードをタップすると即反映されます。';
+    const curVal = document.getElementById('optBangs').value;
+    BANGS_STYLES.forEach(item => {
+      const isSel = item.val === curVal;
+      const card = document.createElement('div');
+      card.className = 'mk-guide-card' + (isSel ? ' selected-hair' : '');
+      card.dataset.hgVal = item.val;
+      card.onclick = () => selectHairFromGuide('bangs', item.val);
+      card.innerHTML = `<div class="mk-card-top"><span class="mk-card-name">${escapeHtml(item.label)}</span><span class="mk-pick-pill">${isSel ? '✓ 選択中' : 'タップで選択'}</span></div><div class="mk-card-desc">${escapeHtml(item.desc || '')}</div>${item.scenes ? `<div class="mk-card-scenes">📍 相性◎：${escapeHtml(item.scenes)}</div>` : ''}`;
+      body.appendChild(card);
+    });
+  }
+}
+
+function switchHairGuideTab(tab) {
+  hairGuideTab = tab;
+  renderHairGuideBody();
+}
+
+function openHairGuide(tab) {
+  hairGuideTab = tab || 'style';
+  renderHairGuideBody();
+  const modal = document.getElementById('hairGuideModal');
+  if (!modal) return;
+  modal.classList.add('open');
+  const curVal = document.getElementById(hairGuideTab === 'bangs' ? 'optBangs' : 'optHairStyle').value;
+  const target = modal.querySelector(`.mk-guide-card[data-hg-val="${curVal}"]`);
+  if (target) {
+    setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 40);
+  }
+}
+
+function closeHairGuide() {
+  const modal = document.getElementById('hairGuideModal');
+  if (modal) modal.classList.remove('open');
+}
+
+function selectHairFromGuide(kind, val) {
+  if (kind === 'bangs') {
+    const sel = document.getElementById('optBangs');
+    if (sel) sel.value = val;
+    presetNameManual = false;
+    closeHairGuide();
+    updatePreview();
+    const obj = BANGS_STYLES.find(x => x.val === val);
+    showToast(val && obj ? `✂️ 前髪「${obj.short || obj.label}」を選択しました` : '✂️ 前髪を「髪型・ベース任せ」に戻しました');
+  } else {
+    const sel = document.getElementById('optHairStyle');
+    if (sel) sel.value = val;
+    presetNameManual = false;
+    closeHairGuide();
+    updatePreview();
+    const obj = HAIR_STYLES.find(x => x.val === val);
+    showToast(val && obj ? `💇‍♀️ 髪型「${obj.short || obj.label}」を選択しました` : '💇‍♀️ 髪型を「ベース任せ」に戻しました');
+  }
+}
+
+function fillMakeupSelect() {
+  const sel = document.getElementById('optMakeup');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const noneItem = MAKEUPS.find(x => x.val === '');
+  if (noneItem) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = noneItem.label;
+    sel.appendChild(opt);
+  }
+  MAKEUP_CATEGORIES.forEach(cat => {
+    const items = MAKEUPS.filter(x => x.cat === cat.key);
+    if (items.length === 0) return;
+    const grp = document.createElement('optgroup');
+    grp.label = cat.label;
+    items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.val;
+      opt.textContent = item.label;
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  });
+}
+
+function renderMakeupGuideBody() {
+  const body = document.getElementById('makeupGuideBody');
+  if (!body) return;
+  const curVal = document.getElementById('optMakeup').value;
+  body.innerHTML = '';
+
+  // 先頭に「なし（ベース任せ）」カード
+  const noneCard = document.createElement('div');
+  noneCard.className = 'mk-guide-card' + (curVal === '' ? ' selected' : '');
+  noneCard.dataset.mkVal = '';
+  noneCard.onclick = () => selectMakeupFromGuide('');
+  noneCard.innerHTML = `<div class="mk-card-top"><span class="mk-card-name">なし（ベース任せ）</span><span class="mk-pick-pill">${curVal === '' ? '✓ 選択中' : 'タップで選択'}</span></div><div class="mk-card-desc">メイクの上書きをせず、選んだシーンの標準テイストに任せます。</div>`;
+  body.appendChild(noneCard);
+
+  MAKEUP_CATEGORIES.forEach(cat => {
+    const items = MAKEUPS.filter(x => x.cat === cat.key);
+    if (items.length === 0) return;
+    const h = document.createElement('div');
+    h.className = 'mk-cat-heading';
+    h.textContent = cat.label;
+    body.appendChild(h);
+
+    items.forEach(item => {
+      const isSel = item.val === curVal;
+      const card = document.createElement('div');
+      card.className = 'mk-guide-card' + (isSel ? ' selected' : '');
+      card.dataset.mkVal = item.val;
+      card.onclick = () => selectMakeupFromGuide(item.val);
+      card.innerHTML = `<div class="mk-card-top"><span class="mk-card-name">${escapeHtml(item.label)}</span><span class="mk-pick-pill">${isSel ? '✓ 選択中' : 'タップで選択'}</span></div><div class="mk-card-desc">${escapeHtml(item.desc || '')}</div>${item.scenes ? `<div class="mk-card-scenes">📍 相性◎：${escapeHtml(item.scenes)}</div>` : ''}`;
+      body.appendChild(card);
+    });
+  });
+}
+
+function openMakeupGuide() {
+  renderMakeupGuideBody();
+  const modal = document.getElementById('makeupGuideModal');
+  if (!modal) return;
+  modal.classList.add('open');
+  const curVal = document.getElementById('optMakeup').value;
+  const target = modal.querySelector(`.mk-guide-card[data-mk-val="${curVal}"]`);
+  if (target) {
+    setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 40);
+  }
+}
+
+function closeMakeupGuide() {
+  const modal = document.getElementById('makeupGuideModal');
+  if (modal) modal.classList.remove('open');
+}
+
+function selectMakeupFromGuide(val) {
+  const sel = document.getElementById('optMakeup');
+  if (sel) sel.value = val;
+  presetNameManual = false;
+  closeMakeupGuide();
+  updatePreview();
+  const obj = MAKEUPS.find(x => x.val === val);
+  showToast(val && obj ? `💄 「${obj.short || obj.label}」を選択しました` : '💄 メイクを「ベース任せ」に戻しました');
+}
+
 function fillStaticSelect(id, list) {
   const sel = document.getElementById(id);
   sel.innerHTML = '';
@@ -2362,10 +3304,11 @@ function fillStaticSelect(id, list) {
 }
 
 function initStaticOptions() {
-  fillStaticSelect('optHairStyle', HAIR_STYLES);
+  fillHairStyleSelect();
+  fillStaticSelect('optBangs', BANGS_STYLES);
   fillStaticSelect('optHairColor', HAIR_COLORS);
   fillStaticSelect('optInnerColor', INNER_COLORS);
-  fillStaticSelect('optMakeup', MAKEUPS);
+  fillMakeupSelect();
   fillStaticSelect('optAgeShift', AGE_SHIFTS);
   fillStaticSelect('optGlassesShape', GLASSES_SHAPES);
   fillStaticSelect('optGlassesColor', GLASSES_COLORS);
@@ -2611,6 +3554,7 @@ function runGacha(includeScene) {
   const cfg = {
     mild: {
       hairStyleProb: 0.72,
+      bangsProb: 0.30,
       hairColorKeepProb: 0.55,
       hairColorVividProb: 0.08,
       makeupProb: 0.70,
@@ -2624,6 +3568,7 @@ function runGacha(includeScene) {
     },
     balanced: {
       hairStyleProb: 0.88,
+      bangsProb: 0.50,
       hairColorKeepProb: 0.30,
       hairColorVividProb: 0.25,
       makeupProb: 0.85,
@@ -2637,6 +3582,7 @@ function runGacha(includeScene) {
     },
     wild: {
       hairStyleProb: 0.96,
+      bangsProb: 0.72,
       hairColorKeepProb: 0.12,
       hairColorVividProb: 0.48,
       makeupProb: 0.95,
@@ -2692,6 +3638,22 @@ function runGacha(includeScene) {
       document.getElementById('optHairStyle').value = pickRandom(pool).val;
     } else {
       document.getElementById('optHairStyle').value = '';
+    }
+  }
+
+  // 2.5 前髪アレンジ（髪型との矛盾回避つき）
+  if (!locks.bangs) {
+    const curHs = document.getElementById('optHairStyle').value;
+    if (curHs === 'kakiage_bob' || curHs === 'kakiage_long') {
+      // かきあげ系は前髪なし・かきあげ・センター分けと自然に整合
+      document.getElementById('optBangs').value = Math.random() < 0.45 ? pickRandom(['kakiage', 'center_part']) : '';
+    } else if (curHs === 'keep_orig' || curHs === 'ear_tuck') {
+      document.getElementById('optBangs').value = '';
+    } else if (Math.random() < cfg.bangsProb) {
+      const bPool = BANGS_STYLES.filter(x => x.val);
+      document.getElementById('optBangs').value = pickRandom(bPool).val;
+    } else {
+      document.getElementById('optBangs').value = '';
     }
   }
 
@@ -2957,8 +3919,12 @@ function findShort(list, val) {
 
 function buildAutoPresetName() {
   const parts = [];
-  const mk = findShort(MAKEUPS, document.getElementById('optMakeup').value);
-  if (mk) parts.push(mk);
+  const mkValName = document.getElementById('optMakeup').value;
+  const mk = findShort(MAKEUPS, mkValName);
+  if (mk) {
+    const intTag = makeupIntensity === 'light' ? '(薄)' : (makeupIntensity === 'strong' ? '(濃)' : '');
+    parts.push(mk + intTag);
+  }
   const ageValName = document.getElementById('optAgeShift').value;
   if (ageValName && (ageValName !== 'match_man' || isTwoShotBase(getCurrentBaseObj()))) {
     const ags = findShort(AGE_SHIFTS, ageValName);
@@ -2973,6 +3939,8 @@ function buildAutoPresetName() {
   if (ic) parts.push(ic);
   const hs = findShort(HAIR_STYLES, document.getElementById('optHairStyle').value);
   if (hs) parts.push(hs);
+  const bg = findShort(BANGS_STYLES, document.getElementById('optBangs').value);
+  if (bg) parts.push(bg);
   if (wetHair === 'light') parts.push('濡れ髪');
   else if (wetHair === 'rich') parts.push('強ウェット');
   if (dewySkin === 'face') parts.push('顔ツヤ');
@@ -3057,11 +4025,13 @@ function getCurrentPresetState() {
     rolledOutfitPreset,
     rolledOutfitChaos,
     optHairStyle: document.getElementById('optHairStyle').value,
+    optBangs: document.getElementById('optBangs').value,
     optHairColor: document.getElementById('optHairColor').value,
     optInnerColor: document.getElementById('optInnerColor').value,
     wetHair,
     dewySkin,
     optMakeup: document.getElementById('optMakeup').value,
+    makeupIntensity,
     optAgeShift: document.getElementById('optAgeShift').value,
     bodyType,
     glassesMode,
@@ -3115,7 +4085,7 @@ function applyPreset(id) {
   document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
   document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(k => {
+  ['optHairStyle','optBangs','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(k => {
     const el = document.getElementById(k);
     if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
       el.value = s[k];
@@ -3126,6 +4096,7 @@ function applyPreset(id) {
   wetHair = s.wetHair || 'off'; setChipActive('wetHairGroup', wetHair);
   dewySkin = s.dewySkin || 'off'; setChipActive('dewySkinGroup', dewySkin);
   bodyType = s.bodyType || 'keep'; setChipActive('bodyTypeGroup', bodyType);
+  makeupIntensity = s.makeupIntensity || 'standard'; setChipActive('makeupIntensityGroup', makeupIntensity);
   glassesMode = s.glassesMode || 'off'; setChipActive('glassesModeGroup', glassesMode);
 
   spotMode = s.spotMode || 'gemini'; setChipActive('spotModeGroup', spotMode);
@@ -3197,7 +4168,7 @@ function resetAllOptions() {
   document.getElementById('outfitKeepToggle').classList.remove('on');
   document.getElementById('outfitKeepPill').textContent = 'OFF';
 
-  ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(id => {
+  ['optHairStyle','optBangs','optHairColor','optInnerColor','optMakeup','optAgeShift','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(id => {
     document.getElementById(id).value = '';
   });
   document.getElementById('extraNote').value = '';
@@ -3205,6 +4176,7 @@ function resetAllOptions() {
   wetHair = 'off'; setChipActive('wetHairGroup', 'off');
   dewySkin = 'off'; setChipActive('dewySkinGroup', 'off');
   bodyType = 'keep'; setChipActive('bodyTypeGroup', 'keep');
+  makeupIntensity = 'standard'; setChipActive('makeupIntensityGroup', 'standard');
   glassesMode = 'off'; setChipActive('glassesModeGroup', 'off');
   spotMode = 'gemini'; setChipActive('spotModeGroup', 'gemini');
   outfitMode = 'gemini'; setChipActive('outfitModeGroup', 'gemini');
@@ -3742,8 +4714,11 @@ function updateBadgesAndStates() {
     soBadge.classList.toggle('on', soParts.length > 0);
   }
 
+  const hsSelVal = document.getElementById('optHairStyle').value;
+  const bgSelVal = document.getElementById('optBangs').value;
   const hairCount = [
-    document.getElementById('optHairStyle').value,
+    hsSelVal,
+    bgSelVal,
     document.getElementById('optHairColor').value,
     document.getElementById('optInnerColor').value,
     wetHair !== 'off' ? '1' : '',
@@ -3752,6 +4727,29 @@ function updateBadgesAndStates() {
   const bHair = document.getElementById('badgeHair');
   bHair.textContent = hairCount ? `${hairCount}件ON` : 'お任せ';
   bHair.classList.toggle('on', hairCount > 0);
+
+  const hsDescEl = document.getElementById('hairQuickDesc');
+  if (hsDescEl) {
+    const hsObj = HAIR_STYLES.find(x => x.val === hsSelVal);
+    if (hsObj && hsObj.desc) {
+      hsDescEl.style.display = 'block';
+      hsDescEl.innerHTML = `${escapeHtml(hsObj.desc)}${hsObj.scenes ? `<span class="hq-scenes">📍 相性◎：${escapeHtml(hsObj.scenes)}（タップで図鑑）</span>` : ''}`;
+    } else {
+      hsDescEl.style.display = 'none';
+      hsDescEl.innerHTML = '';
+    }
+  }
+  const bgDescEl = document.getElementById('bangsQuickDesc');
+  if (bgDescEl) {
+    const bgObj = BANGS_STYLES.find(x => x.val === bgSelVal);
+    if (bgObj && bgSelVal && bgObj.desc) {
+      bgDescEl.style.display = 'block';
+      bgDescEl.innerHTML = `${escapeHtml(bgObj.desc)}${bgObj.scenes ? `<span class="hq-scenes">📍 相性◎：${escapeHtml(bgObj.scenes)}（タップで前髪図鑑）</span>` : ''}`;
+    } else {
+      bgDescEl.style.display = 'none';
+      bgDescEl.innerHTML = '';
+    }
+  }
 
   const ageSel = document.getElementById('optAgeShift');
   if (ageSel && ageSel.options[1]) {
@@ -3772,6 +4770,21 @@ function updateBadgesAndStates() {
   bBeauty.textContent = beautyCount ? `${beautyCount}件ON` : 'お任せ';
   bBeauty.classList.toggle('on', beautyCount > 0);
   document.getElementById('glassesCustomWrap').classList.toggle('disabled-block', glassesMode !== 'custom');
+
+  const mkSelVal = document.getElementById('optMakeup').value;
+  const mkIntWrap = document.getElementById('makeupIntensityWrap');
+  if (mkIntWrap) mkIntWrap.classList.toggle('disabled-block', !mkSelVal);
+  const mkDescEl = document.getElementById('makeupQuickDesc');
+  if (mkDescEl) {
+    const mkObj = MAKEUPS.find(x => x.val === mkSelVal);
+    if (mkObj && mkObj.desc) {
+      mkDescEl.style.display = 'block';
+      mkDescEl.innerHTML = `${escapeHtml(mkObj.desc)}${mkObj.scenes ? `<span class="mq-scenes">📍 相性◎：${escapeHtml(mkObj.scenes)}（タップで図鑑）</span>` : ''}`;
+    } else {
+      mkDescEl.style.display = 'none';
+      mkDescEl.innerHTML = '';
+    }
+  }
 
   const dirCount = [
     document.getElementById('optExpr').value,
@@ -3802,12 +4815,14 @@ function buildAppearanceBlock(isTwoShot) {
   const adaptRef = s => s.replace(/image_0\.png/gi, wRef);
 
   const hStyle = adaptRef(findPrompt(HAIR_STYLES, document.getElementById('optHairStyle').value));
+  const hBangs = findPrompt(BANGS_STYLES, document.getElementById('optBangs').value);
   const hColor = findPrompt(HAIR_COLORS, document.getElementById('optHairColor').value);
   const iColor = findPrompt(INNER_COLORS, document.getElementById('optInnerColor').value);
 
-  if (hStyle || hColor || iColor || wetHair !== 'off') {
+  if (hStyle || hBangs || hColor || iColor || wetHair !== 'off') {
     const hairParts = [];
     if (hStyle) hairParts.push(hStyle);
+    if (hBangs) hairParts.push(`Bangs / Fringe Override (STRICTLY prioritize this bangs styling over any default bangs description): ${hBangs}`);
     if (hColor) hairParts.push(`Hair color: ${hColor}.`);
     if (iColor) hairParts.push(`Inner color accent: ${iColor}.`);
     if (wetHair === 'light') {
@@ -3818,9 +4833,11 @@ function buildAppearanceBlock(isTwoShot) {
     lines.push((isTwoShot ? '- Hair Styling (Subject 2 Woman ONLY): ' : '- Hair Styling: ') + hairParts.join(' '));
   }
 
-  const mk = findPrompt(MAKEUPS, document.getElementById('optMakeup').value);
+  const mkValApp = document.getElementById('optMakeup').value;
+  const mk = findPrompt(MAKEUPS, mkValApp);
   if (mk) {
-    lines.push((isTwoShot ? '- Makeup (Subject 2 Woman ONLY): ' : '- Makeup: ') + mk);
+    const mkIntNote = buildMakeupIntensityNote(makeupIntensity, mkValApp);
+    lines.push((isTwoShot ? '- Makeup (Subject 2 Woman ONLY): ' : '- Makeup: ') + mk + mkIntNote);
   }
 
   const womanAgeVal = document.getElementById('optAgeShift').value;
@@ -4493,7 +5510,7 @@ function restoreUiState() {
       document.getElementById('outfitKeepToggle').classList.toggle('on', outfitKeep);
       document.getElementById('outfitKeepPill').textContent = outfitKeep ? 'ON' : 'OFF';
 
-      ['optHairStyle','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(k => {
+      ['optHairStyle','optBangs','optHairColor','optInnerColor','optMakeup','optAgeShift','optGlassesShape','optGlassesColor','optGlassesThick','optTime','optExpr','optPose','optGesture','optAngle','optFrame','optShotStyle','optMalePos','optMaleGaze','optHeightDiff','optMaleAgeShift','selCustom'].forEach(k => {
         const el = document.getElementById(k);
         if (el && s[k] !== undefined && [...el.options].some(o => o.value === s[k])) {
           el.value = s[k];
@@ -4504,6 +5521,7 @@ function restoreUiState() {
       wetHair = s.wetHair || 'off'; setChipActive('wetHairGroup', wetHair);
       dewySkin = s.dewySkin || 'off'; setChipActive('dewySkinGroup', dewySkin);
       bodyType = s.bodyType || 'keep'; setChipActive('bodyTypeGroup', bodyType);
+  makeupIntensity = s.makeupIntensity || 'standard'; setChipActive('makeupIntensityGroup', makeupIntensity);
       glassesMode = s.glassesMode || 'off'; setChipActive('glassesModeGroup', glassesMode);
 
       spotMode = s.spotMode || 'gemini'; setChipActive('spotModeGroup', spotMode);
@@ -4571,6 +5589,7 @@ try {
   setupChips('wetHairGroup', v => wetHair = v);
   setupChips('dewySkinGroup', v => dewySkin = v);
   setupChips('bodyTypeGroup', v => bodyType = v);
+  setupChips('makeupIntensityGroup', v => makeupIntensity = v);
   setupChips('glassesModeGroup', v => glassesMode = v);
   setupChips('gachaModeGroup', v => gachaMode = v);
   setupChips('spotModeGroup', v => {
