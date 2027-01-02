@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v6.6</title>
+<title>Prompt Mixer v6.7</title>
 <style>
   :root {
     --bg: #121212;
@@ -438,12 +438,190 @@
     border-color: var(--preset);
     color: #fff;
   }
+  .custom-select-btn {
+    flex: 1;
+    min-width: 0;
+    background: var(--input);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 11px;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    transition: border-color 0.12s, background 0.12s;
+  }
+  .custom-select-btn.open {
+    border-color: var(--accent);
+  }
+  .base-picker-box.active-two .custom-select-btn.open {
+    border-color: var(--preset);
+  }
+  .custom-select-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .custom-select-arrow {
+    font-size: 11px;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+  .custom-select-btn.open .custom-select-arrow {
+    transform: rotate(180deg);
+  }
+  .base-drawer {
+    display: none;
+    margin-top: 8px;
+    background: #151515;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 7px;
+  }
+  .base-drawer.open {
+    display: block;
+  }
+  .base-drawer-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px 6px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    margin-bottom: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .base-drawer-bar-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .base-drawer-scroll {
+    max-height: 310px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  details.base-cat-acc {
+    background: #1d1d1d;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    margin-bottom: 5px;
+    overflow: hidden;
+  }
+  details.base-cat-acc:last-child {
+    margin-bottom: 0;
+  }
+  details.base-cat-acc.has-selected {
+    border-color: rgba(79, 156, 255, 0.45);
+  }
+  .base-picker-box.active-two details.base-cat-acc.has-selected {
+    border-color: rgba(168, 85, 247, 0.55);
+  }
+  details.base-cat-acc summary {
+    list-style: none;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #e5e7eb;
+    user-select: none;
+  }
+  details.base-cat-acc summary::-webkit-details-marker { display: none; }
+  .cat-sum-right {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .cat-count-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: var(--input);
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .cat-sel-dot {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 8px;
+    background: rgba(79, 156, 255, 0.22);
+    color: #93c5fd;
+    font-weight: 700;
+  }
+  .base-picker-box.active-two .cat-sel-dot {
+    background: rgba(168, 85, 247, 0.25);
+    color: #e9d5ff;
+  }
+  .cat-arrow {
+    font-size: 10px;
+    color: var(--muted);
+    transition: transform 0.14s;
+  }
+  details.base-cat-acc[open] .cat-arrow {
+    transform: rotate(180deg);
+  }
+  .cat-items {
+    padding: 4px 6px 6px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .scene-opt-btn {
+    width: 100%;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: rgba(255,255,255,0.03);
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .scene-opt-btn:active {
+    background: rgba(255,255,255,0.10);
+  }
+  .scene-opt-btn.selected-solo {
+    background: rgba(79, 156, 255, 0.22);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 700;
+  }
+  .scene-opt-btn.selected-two {
+    background: rgba(168, 85, 247, 0.24);
+    border-color: var(--preset);
+    color: #fff;
+    font-weight: 700;
+  }
+  .scene-opt-check {
+    font-size: 12px;
+    flex-shrink: 0;
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.6 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.7 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -529,9 +707,14 @@
           <span id="soloActivePill" class="base-active-pill">使用中</span>
         </div>
         <div class="select-with-fav">
-          <select id="selBaseSolo" onfocus="activateBaseMode('solo')" onchange="onPickSplitBase('solo')"></select>
+          <select id="selBaseSolo" style="display:none;"></select>
+          <button type="button" id="triggerBaseSolo" class="custom-select-btn" onclick="toggleBaseDrawer('solo')">
+            <span id="triggerBaseSoloText" class="custom-select-text">選択してください</span>
+            <span class="custom-select-arrow">▼</span>
+          </button>
           <button id="favBtnSolo" class="fav-toggle-btn" onclick="event.stopPropagation(); toggleSplitBaseFav('solo')" title="シングルのお気に入り登録/解除">☆</button>
         </div>
+        <div id="drawerBaseSolo" class="base-drawer"></div>
       </div>
 
       <div id="twoBaseBox" class="base-picker-box inactive">
@@ -540,9 +723,14 @@
           <span id="twoActivePill" class="base-active-pill">タップで切替</span>
         </div>
         <div class="select-with-fav">
-          <select id="selBaseTwo" onfocus="activateBaseMode('two')" onchange="onPickSplitBase('two')"></select>
+          <select id="selBaseTwo" style="display:none;"></select>
+          <button type="button" id="triggerBaseTwo" class="custom-select-btn" onclick="toggleBaseDrawer('two')">
+            <span id="triggerBaseTwoText" class="custom-select-text">選択してください</span>
+            <span class="custom-select-arrow">▼</span>
+          </button>
           <button id="favBtnTwo" class="fav-toggle-btn" onclick="event.stopPropagation(); toggleSplitBaseFav('two')" title="ツーショットのお気に入り登録/解除">☆</button>
         </div>
+        <div id="drawerBaseTwo" class="base-drawer"></div>
       </div>
       <div id="twoShotBanner" class="twoshot-banner">
         <div>👫 <strong>ツーショット追従モード作動中</strong>：見た目・仕草は<strong>女性（2枚目）のみ</strong>適用、男性（1枚目・薄ヒゲ）は自動追従します。</div>
@@ -2050,6 +2238,7 @@ let spiceProp = 'off';
 let womanRefCount = '1';
 let activeBaseMode = 'solo';
 let editBaseMode = 'all';
+let openBaseDrawer = null;
 
 function normalizeData(obj) {
   const baseObj = obj && typeof obj === 'object' ? obj : JSON.parse(JSON.stringify(DEFAULT_DATA));
@@ -3030,17 +3219,19 @@ function resetAllOptions() {
   showToast('全オプションを初期値に戻しました');
 }
 
-// ==================== ベース選択・★・履歴（v6.6 シングル＆ツーショット分離＋カテゴリ整理） ====================
+// ==================== ベース選択・★・履歴（v6.7 アコーディオン式プルダウン＋カテゴリ順改善） ====================
 const SCENE_CATEGORIES = [
-  { key: 'sports', label: '🎾 スポーツ・アクティブ', re: /テニス|ジム|ピラティス|朝ラン|ジョギング|スタジアム|スキーゲレンデ|チア/ },
   { key: 'home', label: '🏠 おうち・ホテル・日常', re: /自室|キッチン|晩酌|朝ホテル|スキーホテル|ネットカフェ|ランドリー|コンビニ|タワマン/ },
-  { key: 'date', label: '☕ デート・街・カフェ', re: /カフェ|水族館|遊園地|観覧車|公園|ボート|映画館|インテリア|ドライブ|ローカル線|丸の内|都会クール|ギャル|アミューズ|レイニー|図書館|美術館/ },
+  { key: 'date', label: '☕ デート・街・カフェ', re: /カフェ|水族館|遊園地|観覧車|公園ボート|ボート|映画館|インテリア|ドライブ|ローカル線|丸の内|都会クール|ギャル|アミューズ|レイニー|図書館|美術館/ },
   { key: 'night', label: '🌙 夜・バー・横丁・アウトドア', re: /ナイトバー|ルーフトップ|プラネタリウム|冬イルミ|中華街|居酒屋|レトロ横丁|グランピング|焚き火/ },
-  { key: 'season', label: '🌸 季節・旅・和装・制服', re: /春桜|桜|ひまわり|高原|いちご|夕焼け|河川敷|ビーチ|クルーズ|京都|着物|浴衣|夏祭り|温泉|オフィス|ナース|メイド/ }
+  { key: 'season', label: '🌸 季節・旅・和装・制服', re: /春桜|桜|ひまわり|高原|いちご|夕焼け|河川敷|ビーチ|クルーズ|京都|着物|浴衣|夏祭り|温泉|オフィス|ナース|メイド/ },
+  { key: 'sports', label: '🎾 スポーツ・アクティブ', re: /テニス|ジム|ピラティス|朝ラン|ジョギング|スタジアム|スキーゲレンデ|チア/ }
 ];
 
 function getSceneCategoryKey(title) {
   const t = String(title || '');
+  // スポーツ系（朝ラン＆公園ジョギング等）を確実にスポーツへ振り分ける
+  if (/テニス|ジム|ピラティス|朝ラン|ジョギング|スタジアム|スキーゲレンデ|チア/.test(t)) return 'sports';
   for (const cat of SCENE_CATEGORIES) {
     if (cat.re.test(t)) return cat.key;
   }
@@ -3063,34 +3254,13 @@ function formatQuickChipLabel(item) {
   return t;
 }
 
-function fillCategorizedBaseSelect(sel, items, isTwo, prevVal) {
-  sel.innerHTML = '';
-  if (items.length === 0) {
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = '該当なし';
-    sel.appendChild(opt);
-    return;
-  }
-
+function buildSceneGroups(items) {
+  const groups = [];
   const favs = items.filter(x => x.fav);
   const normals = items.filter(x => !x.fav);
 
-  const appendGroup = (label, arr) => {
-    if (arr.length === 0) return;
-    const grp = document.createElement('optgroup');
-    grp.label = label;
-    arr.forEach(item => {
-      const opt = document.createElement('option');
-      opt.value = item.id;
-      opt.textContent = formatBaseOptionLabel(item, isTwo);
-      grp.appendChild(opt);
-    });
-    sel.appendChild(grp);
-  };
-
   if (favs.length > 0) {
-    appendGroup('★ お気に入り', favs);
+    groups.push({ key: 'fav', label: '★ お気に入り', items: favs });
   }
 
   const buckets = {};
@@ -3102,13 +3272,188 @@ function fillCategorizedBaseSelect(sel, items, isTwo, prevVal) {
   });
 
   SCENE_CATEGORIES.forEach(c => {
-    appendGroup(c.label, buckets[c.key]);
+    if (buckets[c.key].length > 0) {
+      groups.push({ key: c.key, label: c.label, items: buckets[c.key] });
+    }
   });
-  appendGroup('📁 その他', buckets.other);
+  if (buckets.other.length > 0) {
+    groups.push({ key: 'other', label: '📁 その他', items: buckets.other });
+  }
+  return groups;
+}
+
+function fillCategorizedBaseSelect(sel, items, isTwo, prevVal) {
+  sel.innerHTML = '';
+  if (items.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '該当なし';
+    sel.appendChild(opt);
+    return;
+  }
+
+  const groups = buildSceneGroups(items);
+  groups.forEach(g => {
+    const grp = document.createElement('optgroup');
+    grp.label = g.label;
+    g.items.forEach(item => {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.textContent = formatBaseOptionLabel(item, isTwo);
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+  });
 
   if (prevVal && [...sel.options].some(o => o.value === prevVal)) {
     sel.value = prevVal;
   }
+}
+
+function updateBaseTriggerTexts() {
+  const syncTrig = (selId, textId, isTwo) => {
+    const sel = document.getElementById(selId);
+    const span = document.getElementById(textId);
+    if (!sel || !span) return;
+    const item = data.bases.find(x => x.id === sel.value);
+    span.textContent = item ? formatBaseOptionLabel(item, isTwo) : '該当なし';
+  };
+  syncTrig('selBaseSolo', 'triggerBaseSoloText', false);
+  syncTrig('selBaseTwo', 'triggerBaseTwoText', true);
+}
+
+function renderBaseDrawer(mode, autoExpandAll) {
+  const isTwo = mode === 'two';
+  const drawer = document.getElementById(isTwo ? 'drawerBaseTwo' : 'drawerBaseSolo');
+  const sel = document.getElementById(isTwo ? 'selBaseTwo' : 'selBaseSolo');
+  if (!drawer || !sel) return;
+
+  const q = document.getElementById('baseFilter').value.trim().toLowerCase();
+  const items = data.bases.filter(item => isTwoShotBase(item) === isTwo && item.title.toLowerCase().includes(q));
+  const selectedId = sel.value;
+
+  // 既に開いていたカテゴリの開閉状態を維持（検索時は強制展開）
+  const prevOpenKeys = new Set();
+  drawer.querySelectorAll('details.base-cat-acc[open]').forEach(d => {
+    if (d.dataset.catKey) prevOpenKeys.add(d.dataset.catKey);
+  });
+
+  drawer.innerHTML = '';
+  if (items.length === 0) {
+    drawer.innerHTML = '<div style="padding:10px; font-size:12px; color:var(--muted); text-align:center;">該当するシーンがありません</div>';
+    return;
+  }
+
+  const bar = document.createElement('div');
+  bar.className = 'base-drawer-bar';
+  bar.innerHTML = `<span>カテゴリをタップして開閉</span><div class="base-drawer-bar-btns"><button type="button" class="text-link-btn" onclick="setAllBaseCategoriesOpen('${mode}', true)">全部開く</button><button type="button" class="text-link-btn" onclick="setAllBaseCategoriesOpen('${mode}', false)">全部畳む</button></div>`;
+  drawer.appendChild(bar);
+
+  const scroll = document.createElement('div');
+  scroll.className = 'base-drawer-scroll';
+
+  const groups = buildSceneGroups(items);
+  groups.forEach(g => {
+    const hasSelected = g.items.some(x => x.id === selectedId);
+    const det = document.createElement('details');
+    det.className = 'base-cat-acc' + (hasSelected ? ' has-selected' : '');
+    det.dataset.catKey = g.key;
+    if (autoExpandAll || q.length > 0 || prevOpenKeys.has(g.key)) {
+      det.open = true;
+    }
+
+    const sum = document.createElement('summary');
+    const left = document.createElement('span');
+    left.textContent = g.label;
+
+    const right = document.createElement('span');
+    right.className = 'cat-sum-right';
+    if (hasSelected) {
+      const dot = document.createElement('span');
+      dot.className = 'cat-sel-dot';
+      dot.textContent = '選択中';
+      right.appendChild(dot);
+    }
+    const cnt = document.createElement('span');
+    cnt.className = 'cat-count-pill';
+    cnt.textContent = g.items.length + '種';
+    const arr = document.createElement('span');
+    arr.className = 'cat-arrow';
+    arr.textContent = '▼';
+    right.appendChild(cnt);
+    right.appendChild(arr);
+
+    sum.appendChild(left);
+    sum.appendChild(right);
+    det.appendChild(sum);
+
+    const list = document.createElement('div');
+    list.className = 'cat-items';
+    g.items.forEach(item => {
+      const isSel = item.id === selectedId;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'scene-opt-btn' + (isSel ? (isTwo ? ' selected-two' : ' selected-solo') : '');
+      btn.onclick = () => pickSceneFromDrawer(mode, item.id);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = formatBaseOptionLabel(item, isTwo);
+      btn.appendChild(labelSpan);
+
+      if (isSel) {
+        const chk = document.createElement('span');
+        chk.className = 'scene-opt-check';
+        chk.textContent = '✓';
+        btn.appendChild(chk);
+      }
+      list.appendChild(btn);
+    });
+    det.appendChild(list);
+    scroll.appendChild(det);
+  });
+
+  drawer.appendChild(scroll);
+}
+
+function setAllBaseCategoriesOpen(mode, isOpen) {
+  const drawer = document.getElementById(mode === 'two' ? 'drawerBaseTwo' : 'drawerBaseSolo');
+  if (!drawer) return;
+  drawer.querySelectorAll('details.base-cat-acc').forEach(d => { d.open = isOpen; });
+}
+
+function closeAllBaseDrawers() {
+  openBaseDrawer = null;
+  ['Solo', 'Two'].forEach(suf => {
+    const dr = document.getElementById('drawerBase' + suf);
+    const tr = document.getElementById('triggerBase' + suf);
+    if (dr) dr.classList.remove('open');
+    if (tr) tr.classList.remove('open');
+  });
+}
+
+function toggleBaseDrawer(mode) {
+  const wasOpen = (openBaseDrawer === mode);
+  closeAllBaseDrawers();
+  if (!wasOpen) {
+    activateBaseMode(mode);
+    openBaseDrawer = mode;
+    renderBaseDrawer(mode, false);
+    const suf = mode === 'two' ? 'Two' : 'Solo';
+    const dr = document.getElementById('drawerBase' + suf);
+    const tr = document.getElementById('triggerBase' + suf);
+    if (dr) dr.classList.add('open');
+    if (tr) tr.classList.add('open');
+  }
+}
+
+function pickSceneFromDrawer(mode, id) {
+  const sel = document.getElementById(mode === 'two' ? 'selBaseTwo' : 'selBaseSolo');
+  if (sel) sel.value = id;
+  activeBaseMode = mode;
+  document.getElementById('selBase').value = id;
+  closeAllBaseDrawers();
+  syncActiveBaseStyles();
+  onBaseChange();
 }
 
 function syncActiveBaseStyles() {
@@ -3128,6 +3473,7 @@ function syncActiveBaseStyles() {
     soloPill.textContent = !isTwo ? '使用中' : 'タップで切替';
     twoPill.textContent = isTwo ? '使用中' : 'タップで切替';
   }
+  updateBaseTriggerTexts();
 }
 
 function setSelectedBaseId(id, silent) {
@@ -3155,19 +3501,11 @@ function activateBaseMode(mode) {
   if (changed) onBaseChange();
 }
 
-function onPickSplitBase(mode) {
-  const targetSel = document.getElementById(mode === 'two' ? 'selBaseTwo' : 'selBaseSolo');
-  if (!targetSel) return;
-  activeBaseMode = mode;
-  document.getElementById('selBase').value = targetSel.value;
-  syncActiveBaseStyles();
-  onBaseChange();
-}
-
 function clearBaseFilter() {
   const el = document.getElementById('baseFilter');
   if (!el) return;
   el.value = '';
+  closeAllBaseDrawers();
   filterBaseSelect();
 }
 
@@ -3177,6 +3515,7 @@ function selectBaseById(id) {
     filterEl.value = '';
     filterBaseSelect();
   }
+  closeAllBaseDrawers();
   setSelectedBaseId(id, false);
 }
 
@@ -3270,6 +3609,7 @@ function onBaseChange() {
   syncSceneSpotAndOutfit(false);
   updateCurrentFavBtn();
   renderQuickChips();
+  if (openBaseDrawer) renderBaseDrawer(openBaseDrawer, false);
   updatePreview();
 }
 
@@ -3329,6 +3669,23 @@ function filterBaseSelect() {
         selMaster.value = prevMaster;
       }
     }
+  }
+
+  // 検索ワード入力中は該当がある方のアコーディオンを自動展開して即選択可能にする
+  if (q.length > 0) {
+    const targetMode = (activeBaseMode === 'two' && twoItems.length > 0)
+      ? 'two'
+      : (soloItems.length > 0 ? 'solo' : (twoItems.length > 0 ? 'two' : null));
+    closeAllBaseDrawers();
+    if (targetMode) {
+      openBaseDrawer = targetMode;
+      renderBaseDrawer(targetMode, true);
+      const suf = targetMode === 'two' ? 'Two' : 'Solo';
+      document.getElementById('drawerBase' + suf).classList.add('open');
+      document.getElementById('triggerBase' + suf).classList.add('open');
+    }
+  } else if (openBaseDrawer) {
+    renderBaseDrawer(openBaseDrawer, false);
   }
 
   onBaseChange();
@@ -4243,6 +4600,20 @@ try {
 
   document.querySelectorAll('#tab-mix details.acc-card').forEach(el => {
     el.addEventListener('toggle', saveUiState);
+  });
+  document.addEventListener('click', (e) => {
+    if (!openBaseDrawer) return;
+    const soloBox = document.getElementById('soloBaseBox');
+    const twoBox = document.getElementById('twoBaseBox');
+    const filterRow = document.getElementById('baseFilter');
+    const filterClear = document.getElementById('baseFilterClear');
+    if (
+      (soloBox && soloBox.contains(e.target)) ||
+      (twoBox && twoBox.contains(e.target)) ||
+      (filterRow && filterRow.contains(e.target)) ||
+      (filterClear && filterClear.contains(e.target))
+    ) return;
+    closeAllBaseDrawers();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveUiState();
