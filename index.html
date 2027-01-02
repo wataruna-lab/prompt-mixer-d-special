@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>Prompt Mixer v6.9</title>
+<title>Prompt Mixer v7.0</title>
 <style>
   :root {
     --bg: #121212;
@@ -829,12 +829,39 @@
     background: var(--accent);
     color: #fff;
   }
+  .cat-picker-wrap {
+    position: relative;
+  }
+  .cat-picker-wrap .custom-select-btn {
+    width: 100%;
+  }
+  .cat-picker-wrap.makeup-picker .custom-select-btn.open {
+    border-color: var(--gacha);
+  }
+  .cat-picker-wrap.makeup-picker details.base-cat-acc.has-selected {
+    border-color: rgba(236, 72, 153, 0.55);
+  }
+  .cat-picker-wrap.makeup-picker .cat-sel-dot {
+    background: rgba(236, 72, 153, 0.24);
+    color: #f9a8d4;
+  }
+  .scene-opt-btn.selected-makeup {
+    background: rgba(236, 72, 153, 0.22);
+    border-color: var(--gacha);
+    color: #fff;
+    font-weight: 700;
+  }
+  .drawer-none-btn {
+    margin-bottom: 6px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.09);
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v6.9 PWA</span></h1>
+  <h1>⚡ Prompt Mixer <span style="font-size:11px; color:var(--gacha);">v7.0 PWA</span></h1>
   <div class="header-right">
     <span id="charCount" class="badge">0 文字</span>
   </div>
@@ -1119,7 +1146,14 @@
             <button class="lock-btn" data-lock="hairStyle" onclick="toggleLock('hairStyle')">🔓</button>
           </div>
         </div>
-        <select id="optHairStyle" onchange="updatePreview()"></select>
+        <div id="hairPickerWrap" class="cat-picker-wrap">
+          <select id="optHairStyle" style="display:none;" onchange="updatePreview()"></select>
+          <button type="button" id="triggerHairStyle" class="custom-select-btn" onclick="toggleCatDrawer('hair')">
+            <span id="triggerHairStyleText" class="custom-select-text">なし（元の髪 / ベース任せ）</span>
+            <span class="custom-select-arrow">▼</span>
+          </button>
+          <div id="drawerHairStyle" class="base-drawer"></div>
+        </div>
         <div id="hairQuickDesc" class="hair-quick-desc" onclick="openHairGuide('style')" title="タップで髪型＆前髪解説図鑑を開く"></div>
 
         <div class="label-row mt-12">
@@ -1188,7 +1222,14 @@
             <button class="lock-btn" data-lock="makeup" onclick="toggleLock('makeup')">🔓</button>
           </div>
         </div>
-        <select id="optMakeup" onchange="updatePreview()"></select>
+        <div id="makeupPickerWrap" class="cat-picker-wrap makeup-picker">
+          <select id="optMakeup" style="display:none;" onchange="updatePreview()"></select>
+          <button type="button" id="triggerMakeup" class="custom-select-btn" onclick="toggleCatDrawer('makeup')">
+            <span id="triggerMakeupText" class="custom-select-text">なし（ベース任せ）</span>
+            <span class="custom-select-arrow">▼</span>
+          </button>
+          <div id="drawerMakeup" class="base-drawer"></div>
+        </div>
         <div id="makeupQuickDesc" class="makeup-quick-desc" onclick="openMakeupGuide()" title="タップで全メイク解説図鑑を開く"></div>
 
         <div id="makeupIntensityWrap" class="mt-8 disabled-block">
@@ -2971,6 +3012,7 @@ let womanRefCount = '1';
 let activeBaseMode = 'solo';
 let editBaseMode = 'all';
 let openBaseDrawer = null;
+let openCatDrawer = null;
 
 function normalizeData(obj) {
   const baseObj = obj && typeof obj === 'object' ? obj : JSON.parse(JSON.stringify(DEFAULT_DATA));
@@ -3082,6 +3124,189 @@ function switchTab(name, btnEl) {
   if (name === 'backup') updateStats();
 }
 
+// ==================== 髪型・メイク アコーディオン式プルダウン（v7.0） ====================
+function getCatDrawerConfig(kind) {
+  if (kind === 'makeup') {
+    return {
+      selId: 'optMakeup',
+      triggerId: 'triggerMakeup',
+      textId: 'triggerMakeupText',
+      drawerId: 'drawerMakeup',
+      items: MAKEUPS,
+      categories: MAKEUP_CATEGORIES,
+      selBtnClass: 'selected-makeup',
+      noneDefault: 'なし（ベース任せ）'
+    };
+  }
+  return {
+    selId: 'optHairStyle',
+    triggerId: 'triggerHairStyle',
+    textId: 'triggerHairStyleText',
+    drawerId: 'drawerHairStyle',
+    items: HAIR_STYLES,
+    categories: HAIR_CATEGORIES,
+    selBtnClass: 'selected-solo',
+    noneDefault: 'なし（元の髪 / ベース任せ）'
+  };
+}
+
+function updateCatDrawerTriggers() {
+  ['hair', 'makeup'].forEach(kind => {
+    const cfg = getCatDrawerConfig(kind);
+    const sel = document.getElementById(cfg.selId);
+    const span = document.getElementById(cfg.textId);
+    if (!sel || !span) return;
+    const obj = cfg.items.find(x => x.val === sel.value);
+    span.textContent = obj ? obj.label : cfg.noneDefault;
+  });
+}
+
+function renderCatDrawer(kind) {
+  const cfg = getCatDrawerConfig(kind);
+  const drawer = document.getElementById(cfg.drawerId);
+  const sel = document.getElementById(cfg.selId);
+  if (!drawer || !sel) return;
+
+  const selectedVal = sel.value;
+  const prevOpenKeys = new Set();
+  drawer.querySelectorAll('details.base-cat-acc[open]').forEach(d => {
+    if (d.dataset.catKey) prevOpenKeys.add(d.dataset.catKey);
+  });
+
+  drawer.innerHTML = '';
+
+  const bar = document.createElement('div');
+  bar.className = 'base-drawer-bar';
+  bar.innerHTML = `<span>カテゴリをタップして開閉</span><div class="base-drawer-bar-btns"><button type="button" class="text-link-btn" onclick="setAllCatDrawerOpen('${kind}', true)">全部開く</button><button type="button" class="text-link-btn" onclick="setAllCatDrawerOpen('${kind}', false)">全部畳む</button></div>`;
+  drawer.appendChild(bar);
+
+  const noneItem = cfg.items.find(x => x.val === '');
+  if (noneItem) {
+    const isNoneSel = selectedVal === '';
+    const noneBtn = document.createElement('button');
+    noneBtn.type = 'button';
+    noneBtn.className = 'scene-opt-btn drawer-none-btn' + (isNoneSel ? ' ' + cfg.selBtnClass : '');
+    noneBtn.onclick = () => pickItemFromCatDrawer(kind, '');
+    const lbl = document.createElement('span');
+    lbl.textContent = noneItem.label;
+    noneBtn.appendChild(lbl);
+    if (isNoneSel) {
+      const chk = document.createElement('span');
+      chk.className = 'scene-opt-check';
+      chk.textContent = '✓';
+      noneBtn.appendChild(chk);
+    }
+    drawer.appendChild(noneBtn);
+  }
+
+  const scroll = document.createElement('div');
+  scroll.className = 'base-drawer-scroll';
+
+  cfg.categories.forEach(cat => {
+    const groupItems = cfg.items.filter(x => x.cat === cat.key);
+    if (groupItems.length === 0) return;
+    const hasSelected = groupItems.some(x => x.val === selectedVal);
+
+    const det = document.createElement('details');
+    det.className = 'base-cat-acc' + (hasSelected ? ' has-selected' : '');
+    det.dataset.catKey = cat.key;
+    if (prevOpenKeys.has(cat.key)) det.open = true;
+
+    const sum = document.createElement('summary');
+    const left = document.createElement('span');
+    left.textContent = cat.label;
+
+    const right = document.createElement('span');
+    right.className = 'cat-sum-right';
+    if (hasSelected) {
+      const dot = document.createElement('span');
+      dot.className = 'cat-sel-dot';
+      dot.textContent = '選択中';
+      right.appendChild(dot);
+    }
+    const cnt = document.createElement('span');
+    cnt.className = 'cat-count-pill';
+    cnt.textContent = groupItems.length + '種';
+    const arr = document.createElement('span');
+    arr.className = 'cat-arrow';
+    arr.textContent = '▼';
+    right.appendChild(cnt);
+    right.appendChild(arr);
+
+    sum.appendChild(left);
+    sum.appendChild(right);
+    det.appendChild(sum);
+
+    const list = document.createElement('div');
+    list.className = 'cat-items';
+    groupItems.forEach(item => {
+      const isSel = item.val === selectedVal;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'scene-opt-btn' + (isSel ? ' ' + cfg.selBtnClass : '');
+      btn.onclick = () => pickItemFromCatDrawer(kind, item.val);
+
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = item.label;
+      btn.appendChild(labelSpan);
+
+      if (isSel) {
+        const chk = document.createElement('span');
+        chk.className = 'scene-opt-check';
+        chk.textContent = '✓';
+        btn.appendChild(chk);
+      }
+      list.appendChild(btn);
+    });
+    det.appendChild(list);
+    scroll.appendChild(det);
+  });
+
+  drawer.appendChild(scroll);
+}
+
+function setAllCatDrawerOpen(kind, isOpen) {
+  const cfg = getCatDrawerConfig(kind);
+  const drawer = document.getElementById(cfg.drawerId);
+  if (!drawer) return;
+  drawer.querySelectorAll('details.base-cat-acc').forEach(d => { d.open = isOpen; });
+}
+
+function closeAllCatDrawers() {
+  openCatDrawer = null;
+  ['hair', 'makeup'].forEach(kind => {
+    const cfg = getCatDrawerConfig(kind);
+    const dr = document.getElementById(cfg.drawerId);
+    const tr = document.getElementById(cfg.triggerId);
+    if (dr) dr.classList.remove('open');
+    if (tr) tr.classList.remove('open');
+  });
+}
+
+function toggleCatDrawer(kind) {
+  const wasOpen = (openCatDrawer === kind);
+  closeAllBaseDrawers();
+  closeAllCatDrawers();
+  if (!wasOpen) {
+    openCatDrawer = kind;
+    renderCatDrawer(kind);
+    const cfg = getCatDrawerConfig(kind);
+    const dr = document.getElementById(cfg.drawerId);
+    const tr = document.getElementById(cfg.triggerId);
+    if (dr) dr.classList.add('open');
+    if (tr) tr.classList.add('open');
+  }
+}
+
+function pickItemFromCatDrawer(kind, val) {
+  const cfg = getCatDrawerConfig(kind);
+  const sel = document.getElementById(cfg.selId);
+  if (sel) sel.value = val;
+  closeAllCatDrawers();
+  updateCatDrawerTriggers();
+  updatePreview();
+}
+
 function fillHairStyleSelect() {
   const sel = document.getElementById('optHairStyle');
   if (!sel) return;
@@ -3168,6 +3393,7 @@ function switchHairGuideTab(tab) {
 }
 
 function openHairGuide(tab) {
+  closeAllCatDrawers();
   hairGuideTab = tab || 'style';
   renderHairGuideBody();
   const modal = document.getElementById('hairGuideModal');
@@ -3266,6 +3492,7 @@ function renderMakeupGuideBody() {
 }
 
 function openMakeupGuide() {
+  closeAllCatDrawers();
   renderMakeupGuideBody();
   const modal = document.getElementById('makeupGuideModal');
   if (!modal) return;
@@ -4406,6 +4633,7 @@ function closeAllBaseDrawers() {
 function toggleBaseDrawer(mode) {
   const wasOpen = (openBaseDrawer === mode);
   closeAllBaseDrawers();
+  closeAllCatDrawers();
   if (!wasOpen) {
     activateBaseMode(mode);
     openBaseDrawer = mode;
@@ -4807,6 +5035,9 @@ function updateBadgesAndStates() {
   const bExtra = document.getElementById('badgeExtra');
   bExtra.textContent = extraCount ? `${extraCount}件ON` : 'なし';
   bExtra.classList.toggle('on', extraCount > 0);
+
+  updateCatDrawerTriggers();
+  if (openCatDrawer) renderCatDrawer(openCatDrawer);
 }
 
 function buildAppearanceBlock(isTwoShot) {
@@ -5621,18 +5852,30 @@ try {
     el.addEventListener('toggle', saveUiState);
   });
   document.addEventListener('click', (e) => {
-    if (!openBaseDrawer) return;
-    const soloBox = document.getElementById('soloBaseBox');
-    const twoBox = document.getElementById('twoBaseBox');
-    const filterRow = document.getElementById('baseFilter');
-    const filterClear = document.getElementById('baseFilterClear');
-    if (
-      (soloBox && soloBox.contains(e.target)) ||
-      (twoBox && twoBox.contains(e.target)) ||
-      (filterRow && filterRow.contains(e.target)) ||
-      (filterClear && filterClear.contains(e.target))
-    ) return;
-    closeAllBaseDrawers();
+    if (openBaseDrawer) {
+      const soloBox = document.getElementById('soloBaseBox');
+      const twoBox = document.getElementById('twoBaseBox');
+      const filterRow = document.getElementById('baseFilter');
+      const filterClear = document.getElementById('baseFilterClear');
+      if (!(
+        (soloBox && soloBox.contains(e.target)) ||
+        (twoBox && twoBox.contains(e.target)) ||
+        (filterRow && filterRow.contains(e.target)) ||
+        (filterClear && filterClear.contains(e.target))
+      )) {
+        closeAllBaseDrawers();
+      }
+    }
+    if (openCatDrawer) {
+      const hairWrap = document.getElementById('hairPickerWrap');
+      const makeupWrap = document.getElementById('makeupPickerWrap');
+      if (!(
+        (hairWrap && hairWrap.contains(e.target)) ||
+        (makeupWrap && makeupWrap.contains(e.target))
+      )) {
+        closeAllCatDrawers();
+      }
+    }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveUiState();
